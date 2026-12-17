@@ -31,7 +31,8 @@ function drawMap(){const c=CAMP,svg=$('m-svg');svg.textContent='';
 function drawSide(){const c=CAMP,me=FACTIONS[c.fac];
  $('m-title').textContent=c.over==='won'?'The war is won':c.over==='lost'?'The war is lost':`War map: turn ${c.turn}`;
  $('m-sub').textContent=`${me.name} holds ${held(c,c.fac)} of 20 worlds. Hold ${WIN_HOLD} to win the war.`;
- $('m-hull').textContent=`Hull ${Math.ceil(c.hull)} / ${CLS.player.hp} \u00b7 Scrap ${c.scrap}`;
+ {const ri=rankOf(c),m=meritOf(c),nx=RANK_AT[ri+1];$('m-rank').textContent=`${rankName(c,ri)} \u00b7 merit ${m}`+(nx?` / ${nx}: next, ${rankName(c,ri+1)} unlocks ${RANK_UNLOCK[ri+1].toLowerCase()}`:' \u00b7 highest rank');$('m-rank').title=MERIT_WHY[c.fac]}
+ $('m-hull').textContent=`Hull ${Math.ceil(c.hull)} / ${CLS.player.hp} \u00b7 Scrap ${c.scrap}`+(squadCap(c)?` \u00b7 Squadron ${fleetOf(c).length} / ${squadCap(c)}`:'');
  const info=$('m-info');info.textContent='';const id=c.sel;
  if(c.over){info.append(txt('h3',c.over==='won'?'Victory':'Defeat'),txt('p',c.over==='won'?`The ${me.name} controls the system after ${c.turn-1} turns, ${c.won} battles won and ${c.kills} kills.`:`The ${me.name} has been driven from the system.`,'note'));
   const b=txt('button','Start a new campaign');b.onclick=()=>{newCampaign(S.pfac);openMap()};info.append(b)}
@@ -52,8 +53,8 @@ function showResult(head,body,outcome){$('r-head').textContent=head;$('r-body').
 /* refit at the war map: the dock screen without a next wave */
 function openRefit(){const c=CAMP;S.refit=true;S.scrap=c.scrap;S.player={hp:c.hull,maxHp:CLS.player.hp};S.load={...c.load};
  $('d-title').textContent='Refit';$('d-intel').textContent='Repairs and loadout between battles';$('d-facname').textContent='';$('d-factip').textContent='';
- $('r-'+S.load.rail).checked=true;$('m-'+S.load.msl).checked=true;$('p-'+S.load.pdc).checked=true;refreshDock();$('btn-launch').textContent='Back to the war map';show('s-dock');$('btn-launch').focus()}
-function closeRefit(){const c=CAMP;c.hull=S.player.hp;c.scrap=S.scrap;c.load={...S.load};S.player=null;S.refit=false;$('btn-launch').textContent='Launch next wave';saveCampaign();openMap()}
+ $('r-'+S.load.rail).checked=true;$('m-'+S.load.msl).checked=true;$('p-'+S.load.pdc).checked=true;refreshDock();drawSquadron();$('btn-launch').textContent='Back to the war map';show('s-dock');$('btn-launch').focus()}
+function closeRefit(){const c=CAMP;c.hull=S.player.hp;c.scrap=S.scrap;c.load={...S.load};S.player=null;S.refit=false;$('d-fleet').hidden=true;$('btn-launch').textContent='Launch next wave';saveCampaign();openMap()}
 function standDown(){const c=CAMP;c.hull=min(CLS.player.hp,c.hull+120);c.news=[];aiTurn(c);c.news.unshift('You stood down for a turn and patched the hull.');saveCampaign();openMap()}
 function titleButtons(){const sv0=loadCampaign(),b=$('btn-camp'),n=$('btn-newcamp');
  if(sv0&&!sv0.over){b.textContent=`Continue campaign: ${FACTIONS[sv0.fac].adj}, turn ${sv0.turn}`;n.hidden=false}else{b.textContent='Start campaign';n.hidden=true}n.textContent='New campaign';n.dataset.arm=''}
@@ -62,4 +63,27 @@ $('btn-newcamp').onclick=()=>{const n=$('btn-newcamp');if(!n.dataset.arm){n.data
 $('btn-skirm').onclick=()=>{audioInit();startSkirmish()};
 $('btn-tomap').onclick=openMap;$('m-refit').onclick=openRefit;$('m-wait').onclick=standDown;$('m-menu').onclick=()=>{titleButtons();show('s-title')};
 for(const id of['btn-menu1','btn-menu2'])$(id).onclick=()=>{leaveBattle();titleButtons();show('s-title')};
+document.querySelectorAll('#p-adm button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();admiralCmd(b.dataset.a)}));
 titleButtons();
+/* ---------- Shipyard: every faction's hulls, side by side ---------- */
+const HULL_LANG={ares:'Leanest. A heavy spear around the spinal railgun, red-oxide radiator fins, precise plating with red bands.',
+ morningstar:'Lean and flat. A low faceted wedge: radiators hidden, a small cold-running drive, gold electronic-warfare seams.',
+ kronos:'Middle: the old Accord pattern. Identical modules, bolt-on hardpoints, and a livery stripe in the client\u2019s colour.',
+ jovian:'Broad. Tall flanks packed with launch cells, so every hull reads as a launcher first. The cruiser is a carrier.',
+ terran:'Chunky. An armoured, ribbed brick with a blunt ram bow, broadside turrets and a heavy drive. Built in bulk.',
+ belt:'Chunkiest and irregular. Hollowed asteroids with welded salvage, mismatched drives, a mass driver and a rust banner.'};
+const YARD_KINDS=['corvette','frigate','destroyer','arsenal','cruiser','player'],YARD_Z=-950;
+function openYard(fid){fid=fid||S.yardFac||S.pfac||'kronos';S.yardFac=fid;clearWorld();S.player=null;S.flag=null;S.state='yard';show(null);document.body.classList.add('yard');
+ const keep=S.pfac;S.pfac=fid;const list=[];
+ YARD_KINDS.forEach((k,i)=>{const col=i%2,row=Math.floor(i/2),s=spawnShip(k,col?-50:44,YARD_Z+(1-row)*46,-PI/2,k==='player'?0:1,fid);if(k==='player')addTurret(s);s.vx=s.vz=0;s.ang=-PI/2;list.push([s,k])});
+ S.pfac=keep;S.yardList=list;
+ const F=FACTIONS[fid];$('y-name').textContent=F.name;$('y-name').style.color=F.css;$('y-lang').textContent=HULL_LANG[fid];
+ document.querySelectorAll('#yard-ui [data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===fid))}
+function closeYard(){clearWorld();S.yardList=null;S.state='title';document.body.classList.remove('yard');titleButtons();show('s-title')}
+function yardCamera(){const sw=sin(S.rt*.2)*55;cam.position.set(sw,130,YARD_Z-150);cam.lookAt(sw*.25,-6,YARD_Z+6)}
+function drawYard(){g2.clearRect(0,0,W,H);if(!S.yardList)return;g2.textAlign='center';g2.font='600 13px "Chakra Petch",system-ui';
+ const lbl={corvette:'Corvette',frigate:'Frigate',destroyer:'Destroyer',arsenal:'Arsenal ship',cruiser:'Cruiser',player:'Your flagship'};
+ for(const[s,k]of S.yardList){const[x,y,f]=proj(s.x,s.z-(k==='cruiser'?24:16));if(!f)continue;g2.fillStyle=k==='player'?'#49e8ff':FACTIONS[S.yardFac].css;g2.fillText(lbl[k],x,y)}}
+(()=>{const bar=$('y-facs');for(const id of['ares','morningstar','kronos','jovian','terran','belt']){const b=document.createElement('button');b.className='ghost';b.dataset.f=id;b.textContent=FACTIONS[id].adj;b.style.color=FACTIONS[id].css;b.onclick=()=>openYard(id);bar.append(b)}
+ $('y-back').onclick=closeYard;$('btn-yard').onclick=()=>{audioInit();openYard()};
+ addEventListener('keydown',e=>{if(S.state!=='yard')return;const ids=['ares','morningstar','kronos','jovian','terran','belt'],i=ids.indexOf(S.yardFac);if(e.code==='ArrowRight')openYard(ids[(i+1)%6]);if(e.code==='ArrowLeft')openYard(ids[(i+5)%6]);if(e.code==='Escape')closeYard()})})();

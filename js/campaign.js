@@ -33,7 +33,7 @@ const capOf=id=>NODES[id].home?5:3;
 let CAMP=null;
 
 function newCampaign(fac){const owners={},gar={};for(const id in NODES){owners[id]=NODES[id].f;gar[id]=NODES[id].home?5:NODES[id].ruin?2:3}
- CAMP={v:1,fac,turn:1,owners,gar,threats:[],hull:CLS.player.hp,scrap:60,load:{...S.load},kills:0,earned:0,battles:0,won:0,news:[`Turn 1. The Solar Accord is gone. ${FACTIONS[fac].name} goes to war.`],over:'',sel:null};
+ CAMP={v:1,fac,turn:1,owners,gar,threats:[],hull:CLS.player.hp,scrap:60,load:{...S.load},kills:0,earned:0,battles:0,won:0,rec:{taken:0,held:0,clean:0,big:0},fleet:[],news:[`Turn 1. The Solar Accord is gone. ${FACTIONS[fac].name} goes to war.`],over:'',sel:null};
  saveCampaign();return CAMP}
 function saveCampaign(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(CAMP))}catch(e){}}
 function loadCampaign(){try{const c=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(c&&c.v===1&&c.owners&&FACTIONS[c.fac])return c}catch(e){}return null}
@@ -74,12 +74,15 @@ function aiTurn(c){const news=[],order=FAC_IDS.slice().sort(()=>random()-.5);
 /* entering and leaving battle */
 function setArena(n){moon.material.color.setHex(n?n.moon:0xffffff);atmo.material.color.setHex(n?n.atmo:0x1e74c8)}
 function startBattle(id,mode){const c=CAMP,t=threatOn(c,id),f=mode==='defend'?t.by:c.owners[id],g=mode==='defend'?t.g:c.gar[id];
- c.battle={node:id,mode,f,g};saveCampaign();WAVES=battlePlan(id,f,g,mode==='defend');S.mode='campaign';S.load={...c.load};setArena(NODES[id]);
- newGame();S.scrap=c.scrap;S.player.hp=min(S.player.maxHp,c.hull)}
+ c.battle={node:id,mode,f,g};saveCampaign();WAVES=battlePlan(id,f,g,mode==='defend');
+ {const n=fleetOf(c).filter(r=>!r.dead).length;if(n)WAVES.forEach((w,i)=>{if(i%2===0)w.g.corvette=(w.g.corvette||0)+Math.ceil(n/2);else w.g.frigate=(w.g.frigate||0)+Math.floor(n/2)})}S.mode='campaign';S.load={...c.load};setArena(NODES[id]);
+ newGame();S.scrap=c.scrap;S.player.hp=min(S.player.maxHp,c.hull);c.fleet=fleetOf(c).filter(r=>!r.dead);spawnSquadron(c)}
 function startSkirmish(){S.mode='skirmish';WAVES=SKIRMISH_WAVES;setArena(null);newGame()}
-function leaveBattle(){clearWorld();S.player=null;S.state='title';S.paused=false;S.cine=null;S.fb=null;document.body.classList.remove('ingame','sawfx');$('banner').style.opacity=0}
+function leaveBattle(){clearWorld();S.player=null;S.flag=null;S.view='captain';S.sel=[];S.state='title';S.paused=false;S.cine=null;S.fb=null;document.body.classList.remove('ingame','sawfx');$('banner').style.opacity=0}
 /* outcome: 'won' | 'lost' (ship disabled) | 'retreat' */
-function battleOver(outcome){const c=CAMP,b=c.battle,P=S.player,n=NODES[b.node];if(!b)return;
+function battleOver(outcome){const c=CAMP,b=c.battle,P=S.flag||S.player,n=NODES[b.node];if(!b)return;const r0=rankOf(c);c.rec=c.rec||{taken:0,held:0,clean:0,big:0};
+ c.rec.big+=S.bigKills||0;if(outcome==='won'&&P.hp>P.maxHp*.5)c.rec.clean++;if(outcome==='won')c.rec[b.mode==='attack'?'taken':'held']++;
+ {const lost=[];for(const s of [...S.ships,...(S.gone||[])])if(s.ally&&s.rec&&!s.rec.dead)s.rec.hp=max(1,Math.round(s.hp));for(const r of fleetOf(c))if(r.dead)lost.push(r.name);c.fleet=fleetOf(c).filter(r=>!r.dead);if(lost.length)S.lostShips=lost}
  c.kills+=S.kills;c.earned+=S.earned||0;c.battles++;c.load={...S.load};
  c.hull=outcome==='lost'?Math.round(CLS.player.hp*.35):Math.max(1,Math.round(P.hp));c.scrap=outcome==='lost'?Math.floor(S.scrap*.7):S.scrap;
  let head,body;
@@ -88,4 +91,5 @@ function battleOver(outcome){const c=CAMP,b=c.battle,P=S.player,n=NODES[b.node];
  else{const t=threatOn(c,b.node);c.threats=c.threats.filter(x=>x!==t);
   if(outcome==='won'){c.gar[t.from]=max(1,c.gar[t.from]-1);c.won++;head=`${n.name} held`;body=`The ${FACTIONS[b.f].name} strike on ${n.name} was broken.`}
   else{c.owners[b.node]=b.f;c.gar[b.node]=max(1,b.g-1);head=`${n.name} lost`;body=`${n.name} has fallen to the ${FACTIONS[b.f].name}.`}}
- c.battle=null;aiTurn(c);saveCampaign();leaveBattle();showResult(head,body,outcome)}
+ if(S.lostShips){body+=` Lost: ${S.lostShips.join(', ')}.`;S.lostShips=null}
+ c.battle=null;aiTurn(c);const r1=rankOf(c);if(r1>r0)body+=` Promoted to ${rankName(c,r1)}: ${RANK_UNLOCK[r1]} unlocked.`;saveCampaign();leaveBattle();showResult(head,body,outcome)}

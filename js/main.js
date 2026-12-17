@@ -2,7 +2,7 @@
 /* ---------- main loop ---------- */
 let last=performance.now(),acc=0;const DT=1/60;
 function frame(now){requestAnimationFrame(frame);const rdt=min(.05,(now-last)/1000);last=now;S.rt+=rdt;
- S.ts=lerp(S.ts,S.cine?S.cine.slow:1,min(1,rdt*8));if(S.cine){S.cine.t-=rdt;if(S.cine.t<=0)S.cine=null}
+ S.ts=lerp(S.ts,S.cine?S.cine.slow:S.view==='admiral'?.4:1,min(1,rdt*8));if(S.cine){S.cine.t-=rdt;if(S.cine.t<=0)S.cine=null}
  const run=['play','clear','dying','won'].includes(S.state)&&!S.paused;
  if(run){acc+=rdt*S.ts;let n=0;while(acc>=DT&&n<6){step(DT);acc-=DT;n++}if(n===6)acc=0}
  else if(!S.paused)updDebris(rdt*.5);
@@ -22,5 +22,5 @@ try{S.pfac=localStorage.getItem('fleetAlphaFaction')}catch(e){}if(!FACTIONS[S.pf
  const b=document.createElement('b');b.textContent=f.name;b.style.color=f.css;const sm=document.createElement('small');sm.textContent=FAC_SKIN[id];l.append(i,b,sm);box.appendChild(l);
  i.addEventListener('change',()=>{S.pfac=id;try{localStorage.setItem('fleetAlphaFaction',id)}catch(e){}applySkin(id)})}}
 applySkin(S.pfac);
-window.__fleet={S,get CAMP(){return CAMP},newCampaign,startBattle,battleOver,openMap,aiTurn,battlePlan,loadCampaign,openRefit,closeRefit,standDown,startSkirmish,NODES,canAttack,applySkin,SKINS,newGame,startWave,openDock,kill,step,spawnShip,FACTIONS,WAVES};
+window.__fleet={S,openYard,closeYard,shipDesign,toggleAdmiral,admiralCmd,takeCommand,backToFlag,orderShip,allies,drawSquadron,toggleGunner,setView,swapTurret,rankOf,meritOf,get CAMP(){return CAMP},newCampaign,startBattle,battleOver,openMap,aiTurn,battlePlan,loadCampaign,openRefit,closeRefit,standDown,startSkirmish,NODES,canAttack,applySkin,SKINS,newGame,startWave,openDock,kill,step,spawnShip,FACTIONS,WAVES};
 requestAnimationFrame(frame);

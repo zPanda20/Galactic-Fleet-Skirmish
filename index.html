@@ -14,11 +14,11 @@
 <body>
 <canvas id="c"></canvas><canvas id="ov"></canvas>
 
-<div class="hud" id="hud"><div class="p" id="p-xtra"></div><div class="p" id="p-obj"></div><div class="p off" id="p-warn"></div><div class="p off" id="p-toast"></div><div class="p" id="p-score"></div><div class="p" id="p-hull"></div><div class="p" id="p-vel"></div><div class="p" id="p-ord"></div></div>
+<div class="hud" id="hud"><div class="p" id="p-xtra"></div><div class="p" id="p-obj"></div><div class="p off" id="p-warn"></div><div class="p off" id="p-toast"></div><div class="p" id="p-mode"></div><div class="p" id="p-adm"><div class="adm-head">Fleet orders</div><div id="adm-sel"></div><div class="adm-btns"><button data-a="all">All ships</button><button data-a="engage">Engage</button><button data-a="focus">Focus fire on lock</button><button data-a="hold">Hold</button><button data-a="escort">Escort flagship</button><button data-a="take">Take command</button><button data-a="helm">Back to helm</button></div><div class="adm-hint">Right-click: move, or attack an enemy · double-click a ship: take command</div></div><div class="p" id="p-score"></div><div class="p" id="p-hull"></div><div class="p" id="p-vel"></div><div class="p" id="p-ord"></div></div>
 <div class="hud" id="banner"></div>
 
 <div id="touch"><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div>
-<button class="tb" id="tb-flip">Flip<br>burn</button><button class="tb" id="tb-msl">Missiles</button><button class="tb" id="tb-lock">Lock</button><button class="tb" id="tb-pause" aria-label="Pause">II</button></div>
+<button class="tb" id="tb-flip">Flip<br>burn</button><button class="tb" id="tb-msl">Missiles</button><button class="tb" id="tb-lock">Lock</button><button class="tb" id="tb-pause" aria-label="Pause">II</button><button class="tb" id="tb-gun">Gun</button><button class="tb" id="tb-fleet">Fleet</button><button class="tb" id="tb-turret">Turret</button></div>
 <div class="scr on" id="s-title"><div class="card">
   <h1>Fleet alpha</h1>
   <p><b>The war for the solar system.</b> Captain a cruiser for your navy. In the campaign, pick a world to attack or defend each turn, fight for it, and watch the fronts move. Hold 14 of 20 worlds to win. Or jump into a ten-wave skirmish against the rogue AI.</p>
@@ -30,7 +30,7 @@
     <div><kbd>Left click</kbd>Fire railgun at cursor</div>
     <div><kbd>Right click</kbd>Lock target near cursor</div>
     <div><kbd>F</kbd>Fire missile salvo at lock</div>
-    <div><kbd>V</kbd>Flight assist on / off</div>
+    <div><kbd>G</kbd>Gunner mode: man a turret, the AI flies</div><div><kbd>T</kbd>Swap turret: railgun / PDC</div><div><kbd>Tab</kbd>Admiral: command your squadron (campaign)</div><div><kbd>H</kbd>Back to your flagship</div><div><kbd>V</kbd>Flight assist on / off</div>
     <div><kbd>C</kbd>Chase / tactical camera</div>
     <div><kbd>Wheel</kbd>Zoom</div>
     <div><kbd>P</kbd>Pause &nbsp;<kbd>M</kbd>Mute &nbsp;<kbd>B</kbd>Glow</div>
@@ -47,7 +47,7 @@
   <p class="note rot">Turn your phone sideways for the best view.</p>
   <p class="note">The dotted line ahead of your ship is where gravity will carry you if you stop thrusting. It turns red if it hits the moon.</p>
   <div class="opt"><h3>Your navy</h3><div class="facs" id="facpick"></div><p class="note" style="margin:-6px 0 14px">Your navy sets your HUD skin and the side you fight for in the campaign. In a skirmish, its waves go to a rival.</p></div>
-  <div class="row"><button id="btn-camp">Start campaign</button><button class="ghost" id="btn-newcamp" hidden>New campaign</button><button class="ghost" id="btn-skirm">Skirmish: ten waves</button><span class="note" id="best"></span></div>
+  <div class="row"><button id="btn-camp">Start campaign</button><button class="ghost" id="btn-newcamp" hidden>New campaign</button><button class="ghost" id="btn-skirm">Skirmish: ten waves</button><button class="ghost" id="btn-yard">Shipyard</button><span class="note" id="best"></span></div>
 </div></div>
 
 <div class="scr" id="s-dock"><div class="card">
@@ -67,6 +67,7 @@
       <label><input type="radio" name="pdc" value="defensive" id="p-defensive">Defensive<small>Longer reach, only shoots incoming missiles</small></label>
       <label><input type="radio" name="pdc" value="aggressive" id="p-aggressive">Aggressive<small>Also shreds small ships that come close</small></label></div>
   </div>
+  <div id="d-fleet" hidden></div>
   <div class="row"><button id="btn-launch">Launch next wave</button><span class="note">Missiles are restocked every wave.</span></div>
 </div></div>
 
@@ -80,8 +81,10 @@
   <div class="row"><button id="btn-resume">Resume</button><button class="ghost" id="btn-quit">Restart from wave 1</button></div>
 </div></div>
 
+<div id="yard-ui"><div class="yard-head"><div><b id="y-name"></b><p id="y-lang"></p></div><button class="ghost" id="y-back">Back</button></div><div id="y-facs"></div></div>
+
 <div class="scr" id="s-map"><div class="card mapcard">
-  <div class="maphead"><div><h2 id="m-title">War map</h2><div class="note" id="m-sub"></div></div>
+  <div class="maphead"><div><h2 id="m-title">War map</h2><div class="note" id="m-sub"></div><div class="note" id="m-rank" style="color:var(--acc)"></div></div>
    <div class="row"><span class="note" id="m-hull"></span><button class="ghost" id="m-refit">Refit</button><button class="ghost" id="m-wait">Stand down a turn</button><button class="ghost" id="m-menu">Menu</button></div></div>
   <div class="mapwrap"><svg id="m-svg" viewBox="0 0 1000 560" role="group" aria-label="Solar system war map"></svg>
    <div class="mapside"><div id="m-info"></div><h3>Fronts</h3><div id="m-standing"></div><h3>Last turn</h3><ul id="m-news"></ul></div></div>
@@ -114,8 +117,11 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="js/core.js"></script>
 <script src="js/data.js"></script>
+<script src="js/designs.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/battle.js"></script>
+<script src="js/modes.js"></script>
+<script src="js/fleet.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/campaign.js"></script>
 <script src="js/map.js"></script>

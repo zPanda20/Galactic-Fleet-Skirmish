@@ -8,7 +8,7 @@ const fmtN=n=>Math.round(n).toLocaleString('en-GB');
 const kk=(k,c)=>`<i data-k="${k}"${c?` class="${c}"`:''}></i>`;
 const gg=(k,t,n)=>`<span class="gg ${t}" data-g="${k}" data-n="${n||10}"></span>`;
 const RANKS=[[0,'ENSIGN'],[300,'LIEUTENANT'],[900,'LANCE-CAPTAIN'],[1800,'CAPTAIN'],[3000,'COMMODORE'],[5000,'ADMIRAL']];
-const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const plural=(n,w)=>`${n} ${w}${n===1?'':w===w.toUpperCase()?'S':'s'}`;
 function warnKind(D){return D.inc?'msl':D.outside?'out':D.hp<.3?'crit':''}
 const SKINS={
  kronos:{ret:'kronos',lockFmt:(n,d,h)=>`${n} \u00b7 ${d} m \u00b7 hull ${h}%`,
@@ -115,7 +115,8 @@ function updHud(dt){const P=S.player;if(!P||S.state==='title'||!HUDK)return;cons
  const hs=D.hp<.3?'crit':D.hp<.6?'dmg':'';
  for(const g of hudG){const f=clamp(D.g[g.k]||0,0,1),q=Math.round(f*200),st=g.k==='hull'?hs:'';if(q===g.v&&st===g.st)continue;g.v=q;if(st!==g.st){g.e.classList.remove('dmg','crit');if(st)g.e.classList.add(st);g.st=st}
   if(g.t==='bar')g.e.firstChild.style.width=(f*100).toFixed(1)+'%';else if(g.t==='hash'){const n=Math.round(f*g.n);g.e.textContent='['+'#'.repeat(n)+'.'.repeat(g.n-n)+']'}else{const n=g.t==='cells'||g.t==='stars'?Math.ceil(f*g.n-.001):Math.round(f*g.n);for(let i=0;i<g.n;i++)g.e.children[i].classList.toggle('on',i<n)}}
- if(sk.live)sk.live(D,dt);
+ if(sk.live)sk.live(D,dt);updAdmiralPanel();
+ {const me=$('p-mode'),hint=S.player&&S.player.ally?(T.on?'':'Tab: fleet · H: flagship'):S.view==='admiral'?(T.on?'':'Tab: back to helm · wheel: zoom · WASD: pan'):S.view==='gunner'?(T.on?'Gun: back to helm':'G: back to helm · T: swap'):[canGunner()&&!T.on?'G: gunner':'',canAdmiral()&&!T.on?'Tab: admiral':''].filter(Boolean).join(' · ');const ml=modeLabel()+(hint?'  ·  '+hint:'');if(me._v!==ml){me._v=ml;me.textContent=ml}document.body.classList.toggle('gunner',S.view==='gunner')}
  const wk=warnKind(D);$('p-warn').classList.toggle('off',!wk||P.dead);
  if(S.toast){S.toast.t-=dt;if(S.toast.t<=0)S.toast=null}const te=$('p-toast');te.classList.toggle('off',!S.toast);if(S.toast&&te._v!==S.toast.text){te._v=S.toast.text;te.textContent=S.toast.text}
  const saw=S.ships.find(s=>s.kind==='saw'&&!s.dead);document.body.classList.toggle('sawfx',!!saw&&!P.dead&&hypot(saw.x-P.x,saw.z-P.z)<560);

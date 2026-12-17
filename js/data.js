@@ -8,11 +8,12 @@ function partGeo(p){const t=p[0].toLowerCase();let g;
  if(t==='b')g=new THREE.BoxGeometry(p[1],p[2],p[3]);
  else if(t==='x')g=extr(p[1],p[2],p[3]);
  else if(t==='c')g=new THREE.CylinderGeometry(p[1],p[2],p[3],p[7]||8,1);
+ else if(t==='r'){g=new THREE.IcosahedronGeometry(1,0);g.scale(p[1],p[2],p[3])}
  else{const n=p[7]||4;g=new THREE.CylinderGeometry(p[1],p[2],p[3],n,1);if(n===4)g.rotateY(PI/4);g.rotateX(PI/2)}return g}
 /* parts: [type,a,b,c,x,y,z,extra]. b box(w,h,len) | f tapered prism(rFront,rBack,len,sides) | c upright cylinder(rTop,rBot,h,sides) | x extruded hull(points[[x,z]],height,bevel)
    UPPER CASE = detail, drawn with dimmer edges | l light box(w,h,len,colour) | g engine glow(radius, flame, x, y, z) */
 function buildModel(parts,col,engCol){if(engCol===undefined)engCol=col;const g=new THREE.Group(),em=new THREE.LineBasicMaterial({color:col}),ed=new THREE.LineBasicMaterial({color:new THREE.Color(col).multiplyScalar(.45)}),list=[],glows=[],flames=[];
- for(const p of parts){const t=p[0],pg=new THREE.Group();pg.position.set(p[4],p[5],p[6]);g.add(pg);
+ for(const p of parts){const t=p[0],pg=new THREE.Group();pg.position.set(p[4],p[5],p[6]);if(p[8])pg.rotation.y=p[8];g.add(pg);
   if(t==='l'){pg.add(new THREE.Mesh(new THREE.BoxGeometry(p[1],p[2],p[3]),new THREE.MeshBasicMaterial({color:p[7]||0xffffff})));continue}
   if(t==='g'){pg.position.set(p[3],p[4],p[5]);const m=new THREE.Mesh(GLOW_GEO,new THREE.MeshBasicMaterial({color:engCol,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));m.scale.setScalar(p[1]);pg.add(m);glows.push({m,r:p[1]});
    if(p[2]){const f=new THREE.Mesh(FLAME_GEO,new THREE.MeshBasicMaterial({color:engCol,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));f.scale.set(p[1]*.85,p[1]*.85,4);pg.add(f);flames.push({m:f,r:p[1]})}continue}

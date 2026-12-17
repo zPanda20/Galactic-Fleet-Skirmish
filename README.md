@@ -1,4 +1,4 @@
-# Galactic Fleet Skirmish (Fleet alpha 0.6)
+# Galactic Fleet Skirmish (Fleet alpha 0.9)
 
 An Expanse-style space fleet combat game in the browser, built with Three.js r128 (loaded from jsDelivr).
 
@@ -12,14 +12,17 @@ Open `index.html` through any static host (GitHub Pages works as is). There's no
 | `css/base.css` | Colours, fonts and base page rules |
 | `css/hud.css` | The six faction HUD skins |
 | `css/screens.css` | Menus, dock, touch controls |
-| `css/map.css` | War map |
+| `css/map.css` | War map and Shipyard |
 | `js/core.js` | Helpers, renderer, starfield, moon |
 | `js/data.js` | Ship models, factions, ship classes, weapons, skirmish waves |
+| `js/designs.js` | Per-faction ship designs for every class and the player flagship |
 | `js/fx.js` | Particles, beams, wreckage, debris belt, sound |
 | `js/battle.js` | Ships, physics, weapons, AI, BUZZSAW, waves, input, camera, overlay |
+| `js/modes.js` | Ranks and Gunner mode: autopilot, manned turrets, prompts |
+| `js/fleet.js` | Your squadron and Admiral mode: orders, tactical view, taking command |
 | `js/hud.js` | Faction HUD skins and reticles |
 | `js/campaign.js` | War map worlds, lanes, turns, enemy moves, battle plans, saving |
-| `js/map.js` | War map screen, refit and result screens, title buttons |
+| `js/map.js` | War map screen, refit and result screens, title buttons, Shipyard viewer |
 | `js/main.js` | Main loop and start-up |
 
 The scripts are plain classic scripts that share globals, so keep them in this load order.

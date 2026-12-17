@@ -39,3 +39,15 @@ body.touch #tr{right:72px}
 @media (orientation:portrait){body.touch .rot{display:block}}
 
 .scr>.card{margin:auto}
+
+#tb-gun{left:110px;bottom:250px;width:60px;height:60px}
+#tb-turret{left:20px;bottom:250px;width:60px;height:60px;display:none}
+body.gunner #tb-turret{display:block}
+body.gunner #tb-flip{opacity:.35}
+
+#tb-fleet{left:180px;bottom:250px;width:60px;height:60px}
+body.admiral #tb-flip,body.admiral #tb-msl,body.admiral #tb-lock{display:none}
+#d-fleet{margin:0 0 16px}#d-fleet h3{margin:0 0 6px;font-size:14px;color:var(--dim)}
+.sq-row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;margin:4px 0}
+.sq-row button{min-height:36px;padding:4px 12px;font-size:14px}
+#d-fleet .row button{min-height:38px;font-size:14px;padding:4px 12px}

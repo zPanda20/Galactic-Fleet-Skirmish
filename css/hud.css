@@ -7,7 +7,7 @@
 #hud i{font-style:normal}
 #p-obj{top:28px;left:32px;width:300px}
 #p-warn{top:30px;left:50%;transform:translateX(-50%);width:520px;text-align:center}
-#p-toast{top:96px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;padding:5px 14px;background:rgba(4,8,14,.78);color:#e6edf5;border-radius:4px;font-family:var(--fb)}
+#p-toast{top:122px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;padding:5px 14px;background:rgba(4,8,14,.78);color:#e6edf5;border-radius:4px;font-family:var(--fb)}
 #p-score{top:28px;right:32px;width:270px}
 #p-hull{bottom:24px;left:32px;width:280px}
 #p-vel{bottom:18px;left:50%;transform:translateX(-50%);width:320px;text-align:center}
@@ -172,3 +172,21 @@ body[class*="sk-"] .opt input{accent-color:var(--acc)}
 
 .pill:empty{display:none}
 .gg.hash.dmg{color:#FFB020}.gg.hash.crit{color:#FF4A4A}
+
+#p-mode{top:84px;left:50%;transform:translateX(-50%);font:700 11px/1 'Chakra Petch',system-ui,sans-serif;letter-spacing:3px;padding:5px 10px;border:1px solid color-mix(in srgb,var(--acc) 70%,transparent);background:rgba(4,8,14,.6);color:#e6edf5;white-space:nowrap}
+#p-mode b{color:var(--acc);font-weight:700}
+body.sk-kronos #p-mode{top:100px}
+
+#p-adm{display:none;bottom:18px;right:24px;width:min(640px,calc(100vw - 380px));pointer-events:auto;background:rgba(4,9,18,.88);border:1px solid rgba(159,216,255,.45);padding:10px 12px;font:500 13px 'Chakra Petch',system-ui,sans-serif;color:#e6edf5}
+body.admiral #p-adm{display:block}
+body.admiral #p-vel,body.admiral #p-ord{display:none}
+#p-adm .adm-head{font-weight:700;letter-spacing:3px;color:#9fd8ff;font-size:12px;margin-bottom:6px}
+#adm-sel{display:flex;flex-wrap:wrap;gap:5px;min-height:22px;margin-bottom:8px}
+#p-adm .adm-chip{border:1px solid rgba(159,216,255,.5);padding:1px 7px;font-size:12px}
+#p-adm .adm-btns{display:flex;flex-wrap:wrap;gap:6px}
+#p-adm button{min-height:36px;padding:4px 12px;font:600 13px 'Chakra Petch',system-ui;background:transparent;color:#e6edf5;border:1px solid rgba(159,216,255,.55);cursor:pointer}
+#p-adm button:hover{background:rgba(159,216,255,.15)}
+#p-adm .adm-hint{font-size:11px;color:#8aa0b8;margin-top:7px}
+body.touch #p-adm .adm-hint{display:none}
+body.cmd #p-ord{display:none}
+body.touch #p-adm{width:min(520px,calc(100vw - 230px))}
