@@ -1,0 +1,25 @@
+/* ---------- war map ---------- */
+.mapcard{max-width:1240px;padding:18px 20px}
+.maphead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.maphead h2{margin:0}
+.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) min(300px,34%);gap:16px;align-items:start}
+@media (max-width:600px){.mapwrap{grid-template-columns:1fr}}
+@media (max-height:500px){.mapcard{padding:10px 12px}.maphead h2{font-size:22px}.maphead{margin-bottom:6px}.mapside h3{margin:10px 0 4px}#m-info h3{font-size:18px}.mapside{font-size:14px}.mapside .note{font-size:12px}}
+#m-svg{width:100%;height:auto;display:block;background:radial-gradient(ellipse at 0% 55%,rgba(255,150,60,.08),transparent 45%),rgba(2,5,12,.6);border:1px solid rgba(255,255,255,.08)}
+.m-node{cursor:pointer;outline:none}
+.m-node:focus-visible circle:nth-of-type(2){stroke:#fff;stroke-width:2}
+.m-lbl{font:600 12px 'Chakra Petch',system-ui,sans-serif;fill:#d8e2ee;paint-order:stroke;stroke:#02040a;stroke-width:3px}
+.m-zone{font:600 11px 'Chakra Petch',system-ui,sans-serif;fill:rgba(170,190,215,.45);letter-spacing:3px}
+.m-target{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.5;stroke-dasharray:4 4;animation:mspin 6s linear infinite}
+.m-threat{fill:rgba(255,74,74,.12);stroke:#FF4A4A;stroke-width:2;animation:mpulse 1.2s ease-in-out infinite}
+.m-bang{font:700 16px 'Chakra Petch',system-ui;fill:#FF4A4A}
+@keyframes mspin{to{stroke-dashoffset:-32}}
+@keyframes mpulse{50%{opacity:.35}}
+.mapside h3{margin:16px 0 6px;font-size:14px;color:var(--dim)}
+#m-info h3{margin:0 0 4px;font-size:22px;color:var(--ink)}
+#m-info p{margin:0 0 8px}
+.m-warn{color:#ffb0b0}.m-warn b{color:#FF4A4A}
+.m-row{display:grid;grid-template-columns:1fr 70px 22px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.m-bar{height:6px;background:rgba(255,255,255,.08);display:block}.m-bar i{display:block;height:100%}
+#m-news,.newslist{margin:0;padding-left:18px;font-size:13px;color:#c8d4e2}
+#m-news li,.newslist li{margin:3px 0}

@@ -1,0 +1,9 @@
+:root{color-scheme:dark;--bg:#02040a;--ink:#d8f6ff;--cy:#49e8ff;--or:#ff6b2c;--rd:#ff2850;--dim:#7d9bb8;--panel:rgba(4,9,18,.86)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 'Chakra Petch',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;display:block}
+#ov{pointer-events:none}
+.hud{position:fixed;pointer-events:none;font-weight:600;text-shadow:0 0 10px rgba(73,232,255,.35);display:none}
+body.ingame .hud{display:block}
+body.ingame #bc{display:flex}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

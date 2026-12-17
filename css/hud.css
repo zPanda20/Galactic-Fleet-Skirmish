@@ -1,0 +1,174 @@
+.lbl{font-size:13px;color:var(--dim);font-weight:600}
+.big{font-size:22px;font-weight:700;line-height:1.1}
+#banner{top:30%;left:50%;transform:translate(-50%,-50%);font-size:clamp(28px,5vw,50px);font-weight:700;line-height:1.05;text-align:center;opacity:0;transition:opacity .35s;width:90vw;z-index:3}
+/* ---------- faction HUD: one layout, six skins. Hostile #FF4A4A and damage #FFB020 are locked across skins ---------- */
+#hud{position:fixed;left:0;top:0;width:calc(100vw / var(--k,1));height:calc(100vh / var(--k,1));zoom:var(--k,1);pointer-events:none;font-family:var(--fb);color:var(--tx);text-shadow:none;z-index:2;line-height:1.3}
+#hud .p{position:absolute}
+#hud i{font-style:normal}
+#p-obj{top:28px;left:32px;width:300px}
+#p-warn{top:30px;left:50%;transform:translateX(-50%);width:520px;text-align:center}
+#p-toast{top:96px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;padding:5px 14px;background:rgba(4,8,14,.78);color:#e6edf5;border-radius:4px;font-family:var(--fb)}
+#p-score{top:28px;right:32px;width:270px}
+#p-hull{bottom:24px;left:32px;width:280px}
+#p-vel{bottom:18px;left:50%;transform:translateX(-50%);width:320px;text-align:center}
+#p-ord{bottom:24px;right:32px;width:300px}
+#hud .off{display:none}
+#hud .r{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#hud .hostile{color:#FF4A4A}#hud .amber{color:#FFB020}
+.gg{display:flex;gap:3px;height:6px;margin:6px 0}
+.gg b{flex:1;background:var(--gOff)}.gg b.on{background:var(--gOn)}
+.gg.bar{display:block;background:var(--gOff)}.gg.bar b{display:block;height:100%;width:0;background:var(--gOn)}
+.gg.dmg b.on,.gg.dmg.bar b{background:#FFB020!important;color:#FFB020!important}.gg.crit b.on,.gg.crit.bar b{background:#FF4A4A!important;color:#FF4A4A!important}
+.gg.hash{display:block;height:auto;white-space:pre}
+body.touch #p-score,body.touch #p-xtra,body.touch #hud .fl{display:none}
+body.sawfx #hud{filter:drop-shadow(3px 0 0 rgba(255,40,80,.75)) drop-shadow(-3px 0 0 rgba(0,255,210,.35))}
+body.sawfx #hud .p{animation:sawj .16s steps(2) infinite}
+@keyframes sawj{50%{translate:3px -2px}}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+#banner{font-family:var(--fd,inherit)}
+
+/* --- Kronos Defence Group: clean corporate dashboard --- */
+body.sk-kronos{--fb:Manrope,system-ui,sans-serif;--fd:Manrope,system-ui,sans-serif;--fm:Manrope,system-ui,sans-serif;--tx:#0F172A;--acc:#3D8BD9;--btx:#fff;--gOn:#3D8BD9;--gOff:#E2E8F0}
+.sk-kronos #hud .pn{background:rgba(246,248,251,.94);border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:13px}
+.sk-kronos #hud .hd{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13px;margin-bottom:4px}
+.sk-kronos #hud .pill{background:#EEF2F7;color:#64748B;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:600}
+.sk-kronos #hud .logo{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:4px;font-size:13px;margin:4px 0}
+.sk-kronos #hud .ttl{font-size:25px;font-weight:800;line-height:1.15}
+.sk-kronos #hud .big{font-size:30px;font-weight:800;line-height:1.1}
+.sk-kronos #hud .mut{color:#64748B}.sk-kronos #hud .ok{color:#16A34A;font-weight:700}
+.sk-kronos #hud .gg.bar{height:5px;border-radius:3px;overflow:hidden}
+.sk-kronos #hud .cl{color:#fff;border-radius:999px;padding:1px 9px;font-size:11px;font-weight:700}
+.sk-kronos #hud .wp{background:#FF4A4A;color:#fff;border-radius:999px;padding:9px 18px;font-weight:700;font-size:14px}
+.sk-kronos #hud .wp::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;margin-right:10px;vertical-align:2px}
+.sk-kronos #hud .note{font-size:11px;color:#8da0b8;margin-top:6px}
+.sk-kronos #p-obj,.sk-kronos #p-score,.sk-kronos #p-warn{top:46px}
+.sk-kronos #hud .tk{position:fixed;left:0;top:0;width:100%;height:28px;background:#0F172A;color:#cbd5e1;font-size:12px;font-weight:700;letter-spacing:1.5px;white-space:nowrap;overflow:hidden;display:flex;align-items:center}
+.sk-kronos #hud .tk b{background:#3D8BD9;color:#fff;padding:2px 8px;border-radius:4px;margin:0 12px 0 14px;position:relative;z-index:1}
+.sk-kronos #hud .tk .tw{flex:1;overflow:hidden}.sk-kronos #hud .tk span{display:inline-block;animation:tick 40s linear infinite}
+body.touch.sk-kronos #p-obj,body.touch.sk-kronos #p-warn{top:12px}
+
+/* --- Ares Hegemony: red-oxide grid, hazard stripes, stencil --- */
+body.sk-ares{--fb:'Share Tech Mono',ui-monospace,monospace;--fd:'Saira Stencil One','Saira Condensed',sans-serif;--fm:'Share Tech Mono',ui-monospace,monospace;--tx:#EDE6DF;--acc:#C2412D;--btx:#fff;--gOn:#EDE6DF;--gOff:#2b2420}
+.sk-ares #hud .grid{position:fixed;inset:0;background-image:linear-gradient(rgba(194,65,45,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(194,65,45,.075) 1px,transparent 1px);background-size:40px 40px}
+.sk-ares #hud .mk{position:fixed;width:28px;height:28px;border:1px solid #C2412D;border-radius:50%}
+.sk-ares #hud .mk::before,.sk-ares #hud .mk::after{content:'';position:absolute;background:#C2412D;left:50%;top:-6px;bottom:-6px;width:1px}
+.sk-ares #hud .mk::after{left:-6px;right:-6px;top:50%;bottom:auto;width:auto;height:1px}
+.sk-ares #hud .eye{color:#C2412D;letter-spacing:5px;font-size:14px;font-family:'Saira Condensed',sans-serif;font-weight:700}
+.sk-ares #hud .ttl{font-family:var(--fd);font-size:42px;line-height:1.05;text-transform:uppercase;margin:2px 0}
+.sk-ares #hud .sub{font-size:13px;letter-spacing:1px;color:#b8b2ac}
+.sk-ares #hud .pn{background:rgba(8,6,6,.84);border:1px solid #C2412D}
+.sk-ares #hud .tab{display:flex;height:26px}
+.sk-ares #hud .tab span{background:#C2412D;color:#0a0606;padding:3px 12px;font-family:'Saira Condensed',sans-serif;font-weight:700;letter-spacing:4px;font-size:15px}
+.sk-ares #hud .tab u{flex:1;background:repeating-linear-gradient(-45deg,#C2412D 0 7px,transparent 7px 14px)}
+.sk-ares #hud .bd{padding:10px 14px;font-size:14px}
+.sk-ares #hud .gg b{margin:0}
+.sk-ares #hud .big{font-family:'Saira Condensed',sans-serif;font-size:48px;line-height:1}
+.sk-ares #hud .rk{font-family:'Saira Condensed',sans-serif;font-weight:700;letter-spacing:3px;font-size:15px}
+.sk-ares #hud .chev{color:#C2412D;letter-spacing:-3px;font-size:18px;margin-right:6px}
+.sk-ares #hud .sm{font-size:11px;color:#b8b2ac}
+.sk-ares #p-score{text-align:right}.sk-ares #p-vel{width:420px}.sk-ares #p-score .gg b.on{background:#C2412D}
+.sk-ares #p-vel .gg b.on{background:#C2412D}
+.sk-ares #hud .motto{letter-spacing:5px;font-size:12px;color:#b8b2ac;font-family:'Saira Condensed',sans-serif;font-weight:700}
+.sk-ares #hud .wp{display:flex;border:1px solid #FF4A4A;background:rgba(10,4,4,.85);height:40px;align-items:center}
+.sk-ares #hud .wp u{width:38px;align-self:stretch;background:repeating-linear-gradient(-45deg,#FF4A4A 0 6px,transparent 6px 12px)}
+.sk-ares #hud .wp span{flex:1;letter-spacing:5px;font-size:16px;color:#FFD5D5;font-weight:700}
+
+/* --- Terran Commonwealth: war as paperwork --- */
+body.sk-terran{--fb:'IBM Plex Mono',ui-monospace,monospace;--fd:'IBM Plex Sans Condensed','Arial Narrow',sans-serif;--fm:'IBM Plex Mono',ui-monospace,monospace;--tx:#13294B;--acc:#5B6B82;--btx:#fff;--gOn:#13294B;--gOff:transparent}
+.sk-terran #hud .pn{background:#E4E8EE;padding:10px 14px 10px 30px;position:relative;box-shadow:0 6px 18px rgba(0,0,0,.45);font-size:12px}
+.sk-terran #hud .pn::before{content:'';position:absolute;left:9px;top:12px;bottom:10px;width:9px;background:radial-gradient(circle,#0a0c10 3.4px,transparent 4px) 0 0/9px 21px repeat-y}
+.sk-terran #hud .hd{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #13294B;padding-bottom:2px;margin-bottom:3px}
+.sk-terran #hud .hd b{font-family:var(--fd);font-size:15px;font-weight:700}
+.sk-terran #hud .hd span{font-size:10px;color:#5B6B82}
+.sk-terran #hud .fr{display:flex;justify-content:space-between;border-bottom:1px dotted #9aa6b6;padding:3px 0;gap:8px}
+.sk-terran #hud .fr>span:first-child{font-size:10px;color:#5B6B82;letter-spacing:1px}
+.sk-terran #hud .ttl{font-family:var(--fd);font-size:28px;font-weight:700;line-height:1.1;margin:3px 0}
+.sk-terran #hud .big{font-family:var(--fd);font-size:30px;font-weight:700;line-height:1.1}
+.sk-terran #hud .gg.box{height:13px;gap:4px;margin:5px 0}
+.sk-terran #hud .gg.box b{flex:none;width:13px;border:1.5px solid #13294B;box-sizing:border-box}
+.sk-terran #hud .bc{height:22px;margin-top:6px;background:repeating-linear-gradient(90deg,#13294B 0 2px,transparent 2px 4px,#13294B 4px 5px,transparent 5px 8px,#13294B 8px 11px,transparent 11px 12px)}
+.sk-terran #hud .stamp{margin:6px 2px 0 0;transform:rotate(-8deg);border:2px solid #5B6B82;color:#5B6B82;padding:2px 7px;font-weight:700;font-size:11px;letter-spacing:1px;line-height:1.15;text-align:center;opacity:.85}
+.sk-terran #hud .wp{display:flex;font-weight:600;letter-spacing:1px;font-size:14px;height:40px;align-items:stretch}
+.sk-terran #hud .wp b{background:#A41F1F;color:#fff;padding:0 14px;display:flex;align-items:center}
+.sk-terran #hud .wp span{background:#FF4A4A;color:#fff;flex:1;display:flex;align-items:center;justify-content:center}
+
+/* --- Jovian 4 Federation: icy teal, hexes, built to track a whole battle --- */
+body.sk-jovian{--fb:Rajdhani,'Chakra Petch',sans-serif;--fd:'Exo 2','Chakra Petch',sans-serif;--fm:Rajdhani,sans-serif;--tx:#CFEFF3;--acc:#4FB3BF;--btx:#021418;--gOn:#4FB3BF;--gOff:rgba(79,179,191,.16)}
+.sk-jovian #hud .eye{color:#4FB3BF;letter-spacing:5px;font-size:14px;font-weight:700}
+.sk-jovian #hud .ttl{font-family:var(--fd);font-style:italic;font-weight:800;font-size:34px;line-height:1.1}
+.sk-jovian #hud .sub{font-size:15px;color:#8FC7CF;font-weight:500}
+.sk-jovian #hud .pn{background:rgba(6,22,28,.74);border:1px solid rgba(79,179,191,.5);border-radius:16px 3px 16px 3px;padding:12px 16px;font-size:15px;font-weight:500;background-image:radial-gradient(rgba(79,179,191,.09) 1px,transparent 1.5px);background-size:12px 12px}
+.sk-jovian #hud .hd{color:#4FB3BF;letter-spacing:4px;font-weight:700;font-size:14px;margin-bottom:6px}
+.sk-jovian #hud .hd::before{content:'\25C6';margin-right:8px}
+.sk-jovian #hud .cal{font-family:var(--fd);font-style:italic;font-weight:800;letter-spacing:2px;margin:2px 0 10px}
+.sk-jovian #hud .moons{letter-spacing:2px;margin-right:10px}
+.sk-jovian #hud .trk{display:grid;grid-template-columns:42px 1fr 44px 34px;gap:2px 8px;font-size:14px;align-items:center}
+.sk-jovian #hud .trk em{height:4px;background:currentColor;display:block;border-radius:2px;font-style:normal}
+.sk-jovian #hud .gg.cells{flex-wrap:wrap;height:auto;gap:3px;margin:6px 0 8px}
+.sk-jovian #hud .gg.cells b{flex:none;width:22px;height:19px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.sk-jovian #hud .gg.bar{height:4px;border-radius:2px}
+.sk-jovian #hud .big{font-family:var(--fd);font-style:italic;font-weight:800;font-size:36px;line-height:1}
+.sk-jovian #hud .cap{letter-spacing:4px;font-size:13px;color:#8FC7CF}
+.sk-jovian #hud .wp{background:#FF4A4A;color:#fff;letter-spacing:5px;font-weight:700;font-size:17px;padding:8px 0;clip-path:polygon(4% 0,96% 0,100% 50%,96% 100%,4% 100%,0 50%)}
+
+/* --- Morningstar Network: gold and ivory liquid glass, gothic frames --- */
+body.sk-morningstar{--fb:'Chakra Petch',system-ui,sans-serif;--fd:'Cinzel Decorative','Cinzel',Georgia,serif;--fi:'Cormorant Garamond',Georgia,serif;--fm:'Chakra Petch',sans-serif;--tx:#F6EEDC;--acc:#D9B46A;--btx:#1a1206;--gOn:#F6EEDC;--gOff:rgba(217,180,106,.2)}
+.sk-morningstar #hud .eye{color:#D9B46A;letter-spacing:4px;font-size:13px}
+.sk-morningstar #hud .ttl{font-family:var(--fd);font-size:32px;line-height:1.15;margin:2px 0}
+.sk-morningstar #hud .it{font-family:var(--fi);font-style:italic;font-size:18px;color:#e9dcc0}
+.sk-morningstar #hud .pn{background:linear-gradient(160deg,rgba(46,38,26,.72),rgba(10,8,6,.82));border:1px solid rgba(217,180,106,.65);border-radius:14px;padding:14px 18px;outline:1px solid rgba(217,180,106,.32);outline-offset:6px;position:relative;font-size:14px;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.sk-morningstar #hud .pn::before{content:'\2726';position:absolute;top:-21px;left:50%;transform:translateX(-50%);color:#D9B46A;font-size:16px}
+.sk-morningstar #hud .pn::after{content:'';position:absolute;inset:-10px;pointer-events:none;background:linear-gradient(#D9B46A,#D9B46A) 0 0/9px 1px no-repeat,linear-gradient(#D9B46A,#D9B46A) 0 0/1px 9px no-repeat,linear-gradient(#D9B46A,#D9B46A) 100% 0/9px 1px no-repeat,linear-gradient(#D9B46A,#D9B46A) 100% 0/1px 9px no-repeat,linear-gradient(#D9B46A,#D9B46A) 0 100%/9px 1px no-repeat,linear-gradient(#D9B46A,#D9B46A) 0 100%/1px 9px no-repeat,linear-gradient(#D9B46A,#D9B46A) 100% 100%/9px 1px no-repeat,linear-gradient(#D9B46A,#D9B46A) 100% 100%/1px 9px no-repeat}
+.sk-morningstar #hud .hd{font-family:'Cinzel',Georgia,serif;color:#D9B46A;letter-spacing:2px;font-size:14px;margin-bottom:6px}
+.sk-morningstar #hud .gg.bar{height:3px;border-radius:2px}
+.sk-morningstar #p-score{text-align:right}
+.sk-morningstar #hud .rom{font-family:var(--fd);font-size:40px;line-height:1.1}
+.sk-morningstar #hud .shroud{position:fixed;left:32px;top:250px;width:250px}
+.sk-morningstar #hud .ring{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;flex:none;color:#F6EEDC;font-size:20px;background:radial-gradient(circle,rgba(10,8,6,.95) 60%,transparent 61%),conic-gradient(#D9B46A var(--v,0%),rgba(217,180,106,.18) 0)}
+.sk-morningstar #hud .gg.stars{height:auto;gap:1px;font-size:12px}
+.sk-morningstar #hud .gg.stars b{flex:none;background:none!important;color:rgba(217,180,106,.28)}
+.sk-morningstar #hud .gg.stars b.on{color:#D9B46A}
+.sk-morningstar #hud .gg.stars b::before{content:'\2726'}
+.sk-morningstar #hud .big{font-family:var(--fd);font-size:32px;line-height:1.1}
+.sk-morningstar #hud .wp{background:rgba(58,10,16,.8);border:1px solid #FF4A4A;border-radius:999px;color:#FFE2E2;padding:8px 18px;font-size:14px;letter-spacing:1px}
+.sk-morningstar #hud .wp::before,.sk-morningstar #hud .wp::after{content:'\2726';color:#FF4A4A;margin:0 12px}
+.sk-morningstar #hud .wsub{font-family:var(--fi);font-style:italic;font-size:17px;color:#e9dcc0;margin-top:6px}
+
+/* --- Belt Free Clans: salvaged CRTs, tape, spray paint --- */
+body.sk-belt{--fb:VT323,ui-monospace,monospace;--fd:'Permanent Marker','Comic Sans MS',cursive;--fm:VT323,ui-monospace,monospace;--tx:#F2EDE4;--acc:#C4572A;--btx:#fff;--gOn:#7CFF6B;--gOff:#1c3a1c}
+.sk-belt #hud .eye{color:#FFB347;font-size:26px;letter-spacing:1px}
+.sk-belt #hud .ttl{font-family:var(--fd);font-size:36px;line-height:1.1;transform:rotate(-2deg);transform-origin:left;display:inline-block;border-bottom:5px solid #C4572A;padding-bottom:2px}
+.sk-belt #hud .mrk{font-family:var(--fd);font-size:15px;color:#d9895f;margin-top:6px}
+.sk-belt #hud .crt{background:#081a0b;border:3px solid #2c332c;border-radius:9px;padding:10px 14px;color:#7CFF6B;font-size:22px;line-height:1.15;text-shadow:0 0 7px rgba(124,255,107,.55);box-shadow:inset 0 0 28px rgba(124,255,107,.13),0 6px 18px rgba(0,0,0,.5);position:relative;transform:rotate(-1.3deg)}
+.sk-belt #hud .crt.am{background:#1b1206;color:#FFB347;text-shadow:0 0 7px rgba(255,179,71,.5);box-shadow:inset 0 0 28px rgba(255,179,71,.12),0 6px 18px rgba(0,0,0,.5);transform:rotate(.9deg)}
+.sk-belt #hud .crt::before,.sk-belt #hud .crt::after{content:'';position:absolute;width:58px;height:18px;background:rgba(214,203,172,.6)}
+.sk-belt #hud .crt::before{left:-16px;top:-6px;transform:rotate(-32deg)}
+.sk-belt #hud .crt::after{right:-14px;bottom:-4px;transform:rotate(-28deg)}
+.sk-belt #hud .sticky{position:absolute;right:-24px;top:-34px;background:#FFE55C;color:#262014;font-family:var(--fd);font-size:13px;line-height:1.1;padding:7px 10px;transform:rotate(5deg);box-shadow:0 4px 10px rgba(0,0,0,.4);width:130px;text-shadow:none}
+.sk-belt #hud .gg.hash{margin:0}.sk-belt #hud .crt div{white-space:nowrap}
+.sk-belt #hud .big{font-size:52px;color:#FFB347;line-height:.9;text-shadow:0 0 10px rgba(255,179,71,.45)}
+.sk-belt #p-vel .gg.hash{color:#FFB347;font-size:22px}
+.sk-belt #hud .ban{margin-left:auto;width:150px;background:#C4572A;color:#F2EDE4;text-align:center;padding:14px 8px 30px;clip-path:polygon(0 0,100% 0,100% 86%,50% 100%,0 86%);font-family:var(--fd);box-shadow:inset 0 0 0 3px rgba(0,0,0,.15)}
+.sk-belt #hud .ban .x{width:52px;height:52px;border-radius:50%;background:#2b1a12;margin:0 auto 6px;display:grid;place-items:center;font-size:30px;line-height:1}
+.sk-belt #p-score{top:0}
+.sk-belt #hud .ban big{display:block;font-size:24px;line-height:1.1}
+.sk-belt #hud .wp{background:#FF4A4A;color:#fff;font-family:var(--fd);font-size:19px;padding:6px 0;transform:rotate(-1.5deg);position:relative}
+.sk-belt #hud .wp::before,.sk-belt #hud .wp::after{content:'';position:absolute;top:-8px;width:56px;height:20px;background:rgba(214,203,172,.65)}
+.sk-belt #hud .wp::before{left:-12px;transform:rotate(-24deg)}.sk-belt #hud .wp::after{right:-12px;transform:rotate(18deg)}
+
+/* menus take the skin's accent and display face */
+body[class*="sk-"] .card{border-color:color-mix(in srgb,var(--acc) 55%,transparent)}
+body[class*="sk-"] .card h1,body[class*="sk-"] .card h2{font-family:var(--fd);color:var(--acc);text-shadow:none}
+body[class*="sk-"] .card h2{color:#e8eef6}
+body[class*="sk-"] .card button{background:var(--acc);color:var(--btx)}
+body[class*="sk-"] .card button.ghost{background:transparent;color:var(--ink);border-color:color-mix(in srgb,var(--acc) 60%,transparent)}
+body[class*="sk-"] .opt label:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+body[class*="sk-"] .opt input{accent-color:var(--acc)}
+.facs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:4px 12px;margin:6px 0 14px}
+.facs label{display:block;padding:7px 10px;border:1px solid rgba(73,232,255,.2);cursor:pointer}
+.facs label:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.facs input{margin:0 8px 0 0;accent-color:var(--acc)}
+.facs small{display:block;color:var(--dim);font-size:13px}
+
+.pill:empty{display:none}
+.gg.hash.dmg{color:#FFB020}.gg.hash.crit{color:#FF4A4A}

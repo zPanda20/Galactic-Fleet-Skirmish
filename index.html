@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fleet alpha: moon skirmish</title>
+<meta name="claude:search" content="A browser space combat game prototype: captain one warship near a moon and fight escalating waves of corvettes, frigates, destroyers, cruisers and missile-swarm ships, ending in a boss fight against a rogue AI. Newtonian flight with flip-and-burn, gravity and a trajectory preview, a mouse-aimed railgun, missile salvos and automatic point-defence guns. Dark space with outlined low-poly ships and bright glowing effects, in the spirit of The Expanse-style fleet combat or a top-down space shooter.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Saira+Stencil+One&family=Saira+Condensed:wght@600;700&family=Share+Tech+Mono&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=Exo+2:ital,wght@1,700;1,800&family=Rajdhani:wght@500;700&family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@500&family=Cormorant+Garamond:ital,wght@1,500&family=VT323&family=Permanent+Marker&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/hud.css">
+<link rel="stylesheet" href="css/screens.css">
+<link rel="stylesheet" href="css/map.css">
+</head>
+<body>
+<canvas id="c"></canvas><canvas id="ov"></canvas>
+
+<div class="hud" id="hud"><div class="p" id="p-xtra"></div><div class="p" id="p-obj"></div><div class="p off" id="p-warn"></div><div class="p off" id="p-toast"></div><div class="p" id="p-score"></div><div class="p" id="p-hull"></div><div class="p" id="p-vel"></div><div class="p" id="p-ord"></div></div>
+<div class="hud" id="banner"></div>
+
+<div id="touch"><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div>
+<button class="tb" id="tb-flip">Flip<br>burn</button><button class="tb" id="tb-msl">Missiles</button><button class="tb" id="tb-lock">Lock</button><button class="tb" id="tb-pause" aria-label="Pause">II</button></div>
+<div class="scr on" id="s-title"><div class="card">
+  <h1>Fleet alpha</h1>
+  <p><b>The war for the solar system.</b> Captain a cruiser for your navy. In the campaign, pick a world to attack or defend each turn, fight for it, and watch the fronts move. Hold 14 of 20 worlds to win. Or jump into a ten-wave skirmish against the rogue AI.</p>
+  <div class="keys mouse-only">
+    <div><kbd>W</kbd><kbd>S</kbd>Main thrust / reverse</div>
+    <div><kbd>A</kbd><kbd>D</kbd>Turn</div>
+    <div><kbd>Q</kbd><kbd>E</kbd>Strafe thrusters</div>
+    <div><kbd>Space</kbd>Flip and burn (hold to keep burning)</div>
+    <div><kbd>Left click</kbd>Fire railgun at cursor</div>
+    <div><kbd>Right click</kbd>Lock target near cursor</div>
+    <div><kbd>F</kbd>Fire missile salvo at lock</div>
+    <div><kbd>V</kbd>Flight assist on / off</div>
+    <div><kbd>C</kbd>Chase / tactical camera</div>
+    <div><kbd>Wheel</kbd>Zoom</div>
+    <div><kbd>P</kbd>Pause &nbsp;<kbd>M</kbd>Mute &nbsp;<kbd>B</kbd>Glow</div>
+    <div>PDCs shoot down missiles on their own</div>
+  </div>
+  <div class="keys touch-only">
+    <div><kbd>Left thumb</kbd>Drag to steer, up to thrust, down to reverse</div>
+    <div><kbd>Right thumb</kbd>Drag to aim, push to the edge to fire the railgun</div>
+    <div><kbd>Flip burn</kbd>Flip and burn (hold to keep burning)</div>
+    <div><kbd>Missiles</kbd>Fire a salvo at your locked target</div>
+    <div><kbd>Lock</kbd>Cycle targets, or tap an enemy to lock it</div>
+    <div><kbd>II</kbd>Pause, flight assist and camera</div>
+  </div>
+  <p class="note rot">Turn your phone sideways for the best view.</p>
+  <p class="note">The dotted line ahead of your ship is where gravity will carry you if you stop thrusting. It turns red if it hits the moon.</p>
+  <div class="opt"><h3>Your navy</h3><div class="facs" id="facpick"></div><p class="note" style="margin:-6px 0 14px">Your navy sets your HUD skin and the side you fight for in the campaign. In a skirmish, its waves go to a rival.</p></div>
+  <div class="row"><button id="btn-camp">Start campaign</button><button class="ghost" id="btn-newcamp" hidden>New campaign</button><button class="ghost" id="btn-skirm">Skirmish: ten waves</button><span class="note" id="best"></span></div>
+</div></div>
+
+<div class="scr" id="s-dock"><div class="card">
+  <h2 id="d-title">Wave cleared</h2>
+  <div class="stat"><div><div class="lbl">Hull</div><div class="big" id="d-hull"></div></div><div><div class="lbl">Scrap</div><div class="big" id="d-scrap"></div></div><div><div class="lbl">Next contact</div><div class="big" id="d-intel" style="font-size:17px"></div></div></div>
+  <p id="d-fac"><b id="d-facname"></b> <span id="d-factip"></span></p>
+  <div class="row"><button class="ghost" id="btn-patch">Patch hull +120: 35 scrap</button><button class="ghost" id="btn-full">Full repair</button></div>
+  <div class="opts">
+    <div class="opt"><h3>Railgun</h3>
+      <label><input type="radio" name="rail" value="spinal" id="r-spinal">Spinal railgun<small>Huge damage, pierces two ships, slow to recharge</small></label>
+      <label><input type="radio" name="rail" value="rapid" id="r-rapid">Rapid rail<small>Light slugs, fires almost three times as often</small></label></div>
+    <div class="opt"><h3>Missiles</h3>
+      <label><input type="radio" name="msl" value="hornet" id="m-hornet">Hornets<small>Salvos of 4, balanced, 24 per wave</small></label>
+      <label><input type="radio" name="msl" value="swarm" id="m-swarm">Swarm rockets<small>Salvos of 8 light rockets that swamp enemy PDCs</small></label>
+      <label><input type="radio" name="msl" value="torpedo" id="m-torpedo">Heavy torpedoes<small>Pairs of slow, armoured warheads, massive damage</small></label></div>
+    <div class="opt"><h3>Point defence</h3>
+      <label><input type="radio" name="pdc" value="defensive" id="p-defensive">Defensive<small>Longer reach, only shoots incoming missiles</small></label>
+      <label><input type="radio" name="pdc" value="aggressive" id="p-aggressive">Aggressive<small>Also shreds small ships that come close</small></label></div>
+  </div>
+  <div class="row"><button id="btn-launch">Launch next wave</button><span class="note">Missiles are restocked every wave.</span></div>
+</div></div>
+
+<div class="scr" id="s-pause"><div class="card">
+  <h2>Paused</h2>
+  <div class="row touch-only" style="margin:4px 0 16px"><button class="ghost" id="pb-fa">Flight assist: on</button><button class="ghost" id="pb-cam">Camera: chase</button></div>
+  <div class="keys mouse-only">
+    <div><kbd>W</kbd><kbd>S</kbd>Thrust / reverse</div><div><kbd>A</kbd><kbd>D</kbd>Turn</div><div><kbd>Q</kbd><kbd>E</kbd>Strafe</div><div><kbd>Space</kbd>Flip and burn (hold to reverse)</div>
+    <div><kbd>Left click</kbd>Railgun</div><div><kbd>Right click</kbd>Lock</div><div><kbd>F</kbd>Missiles</div><div><kbd>V</kbd>Flight assist</div><div><kbd>C</kbd>Camera</div>
+  </div>
+  <div class="row"><button id="btn-resume">Resume</button><button class="ghost" id="btn-quit">Restart from wave 1</button></div>
+</div></div>
+
+<div class="scr" id="s-map"><div class="card mapcard">
+  <div class="maphead"><div><h2 id="m-title">War map</h2><div class="note" id="m-sub"></div></div>
+   <div class="row"><span class="note" id="m-hull"></span><button class="ghost" id="m-refit">Refit</button><button class="ghost" id="m-wait">Stand down a turn</button><button class="ghost" id="m-menu">Menu</button></div></div>
+  <div class="mapwrap"><svg id="m-svg" viewBox="0 0 1000 560" role="group" aria-label="Solar system war map"></svg>
+   <div class="mapside"><div id="m-info"></div><h3>Fronts</h3><div id="m-standing"></div><h3>Last turn</h3><ul id="m-news"></ul></div></div>
+</div></div>
+
+<div class="scr" id="s-result"><div class="card">
+  <h2 id="r-head"></h2><p id="r-body"></p><p class="note" id="r-stats"></p>
+  <h3 class="lbl">Across the system</h3><ul id="r-news" class="newslist"></ul>
+  <div class="row"><button id="btn-tomap">Back to the war map</button></div>
+</div></div>
+
+<div class="scr" id="s-over"><div class="card">
+  <h2>Ship lost</h2><div class="stat" id="o-stats"></div>
+  <div class="row"><button id="btn-retry">Try again</button><button class="ghost" id="btn-menu1">Main menu</button></div>
+</div></div>
+
+<div class="scr" id="s-win"><div class="card">
+  <h1>BUZZSAW destroyed</h1><p>The Saw Core is scrap. Alpha complete.</p><div class="stat" id="w-stats"></div>
+  <div class="row"><button id="btn-again">Play again</button><button class="ghost" id="btn-menu2">Main menu</button></div>
+</div></div>
+
+<div class="scr" id="nogl"><div class="card"><h2>3D graphics unavailable</h2><p>This browser could not start WebGL or load the 3D engine. Try a desktop browser with hardware acceleration turned on.</p></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/campaign.js"></script>
+<script src="js/map.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
