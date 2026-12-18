@@ -14,7 +14,11 @@ function frame(now){requestAnimationFrame(frame);const rdt=min(.05,(now-last)/10
  updCamera(rdt);aimWorld();pmat.uniforms.k.value=H*PR/.93;
  if(S.bannerT>0){S.bannerT-=rdt;if(S.bannerT<=0)$('banner').style.opacity=0}
  if(comp&&bloom&&bloom.enabled)comp.render();else R.render(scene,cam);
- drawOverlay();updHud(rdt)}
+ drawOverlay();updHud(rdt);assistTip()}
+/* in the first three battles a big, obvious switch for orbit assist; after that it lives on V and the pause menu */
+function assistTip(){const b=$('assist-tip'),on=S.assistTip&&S.player&&S.state!=='title'&&S.state!=='yard'&&!S.paused&&S.view==='captain'&&!document.querySelector('.scr.on');b.hidden=!on;if(!on)return;
+ const t=S.fa?`ORBIT ASSIST ON \u00b7 ${S.assistMsg||'Holding orbit'} \u00b7 ${T.on?'tap':'V'} to switch off`:`ORBIT ASSIST OFF \u00b7 ${T.on?'tap here':'press V'} to switch on: it eases you into a safe orbit whenever you let go of the engines`;if(b.textContent!==t)b.textContent=t;b.classList.toggle('on',!!S.fa)}
+$('assist-tip').onclick=e=>{e.stopPropagation();S.fa=!S.fa;pauseLabels()};
 const WHITE=new THREE.Color(1,1,1);
 const FAC_SKIN={kronos:'Corporate contract dashboard. The alpha default',ares:'Red-oxide grid, merit and rank',terran:'War as paperwork, in triplicate',jovian:'Icy tracking screens for a whole battle',morningstar:'Gold glass, gothic frames and the Shroud',belt:'Taped-up salvage CRTs and spray paint'};
 try{S.pfac=localStorage.getItem('fleetAlphaFaction')}catch(e){}if(!FACTIONS[S.pfac])S.pfac='kronos';

@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- state ---------- */
-const S={state:'title',ships:[],missiles:[],slugs:[],launchQ:[],player:null,wave:0,scrap:0,kills:0,load:{rail:'spinal',msl:'hornet',pdc:'defensive'},ammo:0,railCd:0,salvoCd:0,lock:null,fa:true,flipping:false,camMode:'chase',zoom:440,camAng:0,shake:0,cine:null,lastCine:-99,ts:1,paused:false,t:0,rt:0,mx:0,mz:0,bannerT:0,best:0,outside:false,deadT:0,winT:0,clearT:0};
+const S={state:'title',ships:[],missiles:[],slugs:[],launchQ:[],player:null,wave:0,scrap:0,kills:0,load:{rail:'spinal',msl:'hornet',pdc:'defensive'},ammo:0,railCd:0,salvoCd:0,lock:null,fa:false,flipping:false,camMode:'chase',zoom:440,camAng:0,shake:0,cine:null,lastCine:-99,ts:1,paused:false,t:0,rt:0,mx:0,mz:0,bannerT:0,best:0,outside:false,deadT:0,winT:0,clearT:0};
 try{S.best=+localStorage.getItem('fleetAlphaBest')||0}catch(e){}
 const keys={},mouse={l:false,x:0,y:0};
 
@@ -63,6 +63,14 @@ function nearestEnemy(x,z,maxd,vis){let b=null,bd=maxd;for(const s of S.ships){i
 function collide(s){let r=hypot(s.x,s.z);const mr=MR+s.r*.8;
  if(r<mr&&r>0){const nx=s.x/r,nz=s.z/r;s.x=nx*mr;s.z=nz*mr;const vn=s.vx*nx+s.vz*nz;if(vn<0){s.vx-=nx*vn*1.5;s.vz-=nz*vn*1.5;if(-vn>35){damage(s,(-vn-35)*.4,s.x-nx*s.r,s.z-nz*s.r);dust(s.x-nx*s.r*.8,s.z-nz*s.r*.8)}}}
  for(const d of debris){const dx=s.x-d.x,dz=s.z-d.z,dd=hypot(dx,dz),m=s.r*.8+d.r;if(dd<m&&dd>0){const nx=dx/dd,nz=dz/dd;s.x=d.x+nx*m;s.z=d.z+nz*m;const ux=-sin(d.a)*d.rad*d.w,uz=cos(d.a)*d.rad*d.w;const vn=(s.vx-ux)*nx+(s.vz-uz)*nz;if(vn<0){s.vx-=nx*vn*1.3;s.vz-=nz*vn*1.3;if(-vn>40){damage(s,(-vn-40)*.3,d.x+nx*d.r,d.z+nz*d.r);dust(d.x+nx*d.r,d.z+nz*d.r)}}}}}
+/* rocks ahead: debris the ship's present course would clip in the next few seconds, and which way to sidestep */
+function rockAvoid(s,look){let ax=0,az=0,risk=0;const cl0=s.r+30;
+ for(const d of debris){const ux=-sin(d.a)*d.rad*d.w,uz=cos(d.a)*d.rad*d.w,rx=d.x-s.x,rz=d.z-s.z,vx=s.vx-ux,vz=s.vz-uz,v2=vx*vx+vz*vz,dist=hypot(rx,rz),cl=cl0+d.r;
+  if(dist>sqrt(v2)*look+cl+60)continue;
+  const t=v2>1?clamp((rx*vx+rz*vz)/v2,0,look):0,mx=rx-vx*t,mz=rz-vz*t,m=hypot(mx,mz);
+  if(m<cl){const w=(cl-m)/cl*(1-t/look*.6);let nx,nz;if(m>2){nx=mx/m;nz=mz/m}else{const vl=sqrt(v2)||1;nx=vz/vl;nz=-vx/vl}ax-=nx*w*2.4;az-=nz*w*2.4;risk=max(risk,w)}
+  if(dist<cl+25&&dist>0){ax-=rx/dist*.9;az-=rz/dist*.9;risk=max(risk,.5)}}
+ return[ax,az,risk]}
 function shipShip(){const L=S.ships;for(let i=0;i<L.length;i++){const a=L[i];if(a.dead)continue;for(let j=i+1;j<L.length;j++){const b=L[j];if(b.dead)continue;const dx=b.x-a.x,dz=b.z-a.z,d=hypot(dx,dz),m=(a.r+b.r)*.85;if(d<m&&d>0){const nx=dx/d,nz=dz/d,ma=a.r*a.r,mb=b.r*b.r,o=m-d,t=ma+mb;a.x-=nx*o*mb/t;a.z-=nz*o*mb/t;b.x+=nx*o*ma/t;b.z+=nz*o*ma/t;
  const rv=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(rv<0){const J=-1.4*rv/(1/ma+1/mb);a.vx-=nx*J/ma;a.vz-=nz*J/ma;b.vx+=nx*J/mb;b.vz+=nz*J/mb;if(-rv>50&&a.team!==b.team){const dm=(-rv-50)*.5;damage(a,dm*mb/t*(b.c.ram||1),a.x+nx*a.r,a.z+nz*a.r);damage(b,dm*ma/t*(a.c.ram||1),b.x-nx*b.r,b.z-nz*b.r)}}}}}}
 
@@ -97,6 +105,15 @@ function tryLock(){if(S.state!=='play')return;const t=nearestEnemy(S.mx,S.mz,320
 function rcs(s,zOff,dir){const fx=sin(s.ang),fz=cos(s.ang),lx=cos(s.ang),lz=-sin(s.ang),px=s.x+fx*zOff+lx*dir*6,pz=s.z+fz*zOff+lz*dir*6;
  for(let i=0;i<3;i++){const v=rnd(130,240);emit(px,2,pz,s.vx+lx*dir*v+fx*rnd(-20,20),rnd(-8,8),s.vz+lz*dir*v+fz*rnd(-20,20),rnd(.12,.26),rnd(4,7),PC.white,.86)}emit(px,2,pz,s.vx,0,s.vz,.06,9,PC.white)}
 function startFlip(){const P=S.player;if(!P||P.dead||S.fb||S.view&&S.view!=='captain'||S.state!=='play'&&S.state!=='clear')return;S.fb={ph:'cut',t:0};tone(110,45,.25,'sine',.3)}
+/* orbit assist: when you let go of the engines it eases the ship into a circular orbit inside the safe band, and it
+   always pushes you clear of a course that would hit the moon or leave the arena. It never brakes you to a stop */
+const ORBIT_IN=()=>MR+220,ORBIT_OUT=()=>min(ARENA-260,MR+900);
+function orbitAssist(s,dt,thr,str,turn){const r=hypot(s.x,s.z)||1,nx=s.x/r,nz=s.z/r,vr=s.vx*nx+s.vz*nz;let ax=0,az=0;S.assistMsg='';
+ {const t=vr<0?(r-MR-s.r)/-vr:99,tang=abs(s.vx*-nz+s.vz*nx),perig=r*tang/max(1,hypot(s.vx,s.vz));if(vr<0&&t<4&&perig<MR+s.r+60){ax+=nx*140;az+=nz*140;S.assistMsg='Collision course: pulling up'}}
+ if(!thr&&!str){const L=s.x*s.vz-s.z*s.vx,dir=L>=0?1:-1,rt=clamp(r,ORBIT_IN(),ORBIT_OUT()),vc=sqrt(GM/rt),tx=-nz*dir,tz=nx*dir,
+   wantR=clamp((rt-r)*.25,-60,60),vx=tx*vc+nx*wantR,vz=tz*vc+nz*wantR,dx=vx-s.vx,dz=vz-s.vz,dl=hypot(dx,dz),k=min(70,dl*1.2);
+  if(dl>2){ax+=dx/dl*k;az+=dz/dl*k}if(!S.assistMsg)S.assistMsg=dl<12?'Holding orbit':'Settling into orbit'}
+ s.vx+=ax*dt;s.vz+=az*dt}
 function updatePlayer(s,dt){const c=s.c,k=keys;let turn=(k.KeyA?1:0)-(k.KeyD?1:0),thr=(k.KeyW?1:0)-(k.KeyS?1:0),str=(k.KeyQ?1:0)-(k.KeyE?1:0),burnK=1;const fb=S.fb;
  if(T.on&&T.L){turn=clamp(turn-T.lx*1.3,-1,1);const y=-T.ly;if(y>.3)thr=min(1,(y-.15)/.55);else if(y<-.5)thr=-1}
  const auto=S.view&&S.view!=='captain'||s!==S.player;if(auto){const ap=autopilot(s,dt);turn=ap.turn;thr=ap.thr;str=0}
@@ -114,8 +131,8 @@ function updatePlayer(s,dt){const c=s.c,k=keys;let turn=(k.KeyA?1:0)-(k.KeyD?1:0
  S.flipping=!!S.fb;
  const fx=sin(s.ang),fz=cos(s.ang),lx=cos(s.ang),lz=-sin(s.ang),a=thr>0?c.thrust*burnK:c.rev;
  s.vx+=(fx*thr*a+lx*str*c.strafe)*dt;s.vz+=(fz*thr*a+lz*str*c.strafe)*dt;
- if(S.fa||auto){const lat=s.vx*lx+s.vz*lz;if(!str){const d=clamp(lat,-60*dt,60*dt);s.vx-=lx*d;s.vz-=lz*d}const ns=hypot(s.vx,s.vz);if(ns>430){const f=max(430/ns,1-dt*1.2);s.vx*=f;s.vz*=f}}
- else{const ns=hypot(s.vx,s.vz);if(ns>720){s.vx*=720/ns;s.vz*=720/ns}}
+ if(auto){const lat=s.vx*lx+s.vz*lz;if(!str){const d=clamp(lat,-60*dt,60*dt);s.vx-=lx*d;s.vz-=lz*d}const ns=hypot(s.vx,s.vz);if(ns>430){const f=max(430/ns,1-dt*1.2);s.vx*=f;s.vz*=f}}
+ else{if(S.fa)orbitAssist(s,dt,thr,str,turn);const ns=hypot(s.vx,s.vz);if(ns>720){s.vx*=720/ns;s.vz*=720/ns}}
  grav(s,dt,1);
  const r=hypot(s.x,s.z);S.outside=r>ARENA;if(S.outside){const f=(r-ARENA)*.8;s.vx-=s.x/r*f*dt;s.vz-=s.z/r*f*dt}
  if(thr>0){const hard=burnK>1,n=hard?4:1;for(const sd of[-3.7,3.7])for(let i=0;i<n;i++){const ex=s.x-fx*32+lx*sd,ez=s.z-fz*32+lz*sd,v=rnd(110,190)*(hard?1.8:1);emit(ex,0,ez,s.vx-fx*v+rnd(-12,12)*(hard?2:1),rnd(-5,5),s.vz-fz*v+rnd(-12,12)*(hard?2:1),rnd(.18,.34)*(hard?1.4:1),rnd(5,8)*(hard?1.7:1),hard&&random()<.5?PC.white:PC.cy,.9)}}
@@ -139,6 +156,7 @@ function aiUpdate(s,dt){const P=aiTarget(s,dt),c=s.c;if((!P||P.dead)&&s.team>0){
  if(s.flee===1){const ox=s.x/(hypot(s.x,s.z)||1),oz=s.z/(hypot(s.x,s.z)||1);dvx=-ux*.8+ox*1.2;dvz=-uz*.8+oz*1.2}
  const md=hypot(s.x,s.z);if(md<MR+170&&s.kind!=='saw'){const k=(MR+170-md)/120;dvx+=s.x/md*k*2;dvz+=s.z/md*k*2}
  if(md>ARENA-150&&s.flee!==1){dvx-=s.x/md*.8;dvz-=s.z/md*.8}
+ if(s.kind!=='saw'){const[rx,rz,rk]=rockAvoid(s,3);dvx+=rx;dvz+=rz;if(rk>.25)wk*=1-min(.6,rk*.6)}
  for(const o of S.ships){if(o===s||o.dead||o.team!==s.team)continue;const ox=s.x-o.x,oz=s.z-o.z,od=hypot(ox,oz),m=s.r+o.r+40;if(od<m&&od>0){dvx+=ox/od*(m-od)/m*1.5;dvz+=oz/od*(m-od)/m*1.5}}
  const dl=hypot(dvx,dvz)||1,want=c.max*wk*(s.kind==='saw'&&s.dash>0?4.5:s.flee===1?1.3:1);
  let ax=dvx/dl*want-s.vx,az=dvz/dl*want-s.vz;const al=hypot(ax,az),am=c.acc*(s.dash>0?3:1);if(al>am){ax=ax/al*am;az=az/al*am}
@@ -223,7 +241,7 @@ function endGame(won){const P=S.player;if(S.mode==='campaign'){battleOver(won?'w
  const html=`<div><div class="lbl">Reached</div><div class="big">Wave ${reached}</div></div><div><div class="lbl">Kills</div><div class="big">${S.kills}</div></div><div><div class="lbl">Scrap earned</div><div class="big">${S.scrap}</div></div>`;
  $(won?'w-stats':'o-stats').innerHTML=html;show(won?'s-win':'s-over')}
 function clearWorld(){for(const s of S.ships)if(!s.dead)scene.remove(s.m.g);S.ships=[];S.missiles=[];S.slugs=[];S.launchQ=[];for(const c of chunks){scene.remove(c.o)}chunks.length=0}
-function newGame(){audioInit();clearWorld();Object.assign(S,{gone:[],sel:[],azoom:1500,pan:false,view:'captain',gun:'rail',prompt:null,promptCd:8,autoMsl:4,bigKills:0,scrap:0,kills:0,earned:0,lastBounty:0,toast:null,lock:null,fa:true,cine:null,ts:1,paused:false,deadT:0,winT:0,shake:0,camAng:0,fb:null,eng:0,engT:0});
+function newGame(){audioInit();clearWorld();try{const n=+localStorage.getItem('fleetAssistTips')||0;S.assistTip=n<3;localStorage.setItem('fleetAssistTips',n+1)}catch(e){S.assistTip=true}Object.assign(S,{gone:[],sel:[],azoom:1500,pan:false,view:'captain',gun:'rail',prompt:null,promptCd:8,autoMsl:4,bigKills:0,scrap:0,kills:0,earned:0,lastBounty:0,toast:null,lock:null,cine:null,ts:1,paused:false,deadT:0,winT:0,shake:0,camAng:0,fb:null,eng:0,engT:0});
  const P=spawnShip('player',0,-700,0,0);addTurret(P);P.vz=40;S.player=P;S.flag=P;document.body.classList.add('ingame');show(null);startWave(0)}
 function togglePause(){if(S.state!=='play'&&S.state!=='clear')return;S.paused=!S.paused;resetSticks();$('btn-quit').textContent=S.mode==='campaign'?'Retreat to the war map':'Restart from wave 1';keys.Space=false;pauseLabels();show(S.paused?'s-pause':null);if(S.paused){mouse.l=false;$('btn-resume').focus()}}
 
@@ -269,7 +287,7 @@ function lockCycle(){if(S.state!=='play')return;const L=S.ships.filter(s=>s.team
 function tbtn(id,down,up){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();setTouch(true);audioInit();b.classList.add('on');if(down)down()});const u=()=>{if(!b.classList.contains('on'))return;b.classList.remove('on');if(up)up()};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('pointerleave',u)}
 tbtn('tb-flip',()=>{keys.Space=true;startFlip()},()=>{keys.Space=false});
 tbtn('tb-msl',fireSalvo);tbtn('tb-gun',()=>toggleGunner());tbtn('tb-fleet',()=>toggleAdmiral());tbtn('tb-turret',()=>swapTurret());tbtn('tb-lock',lockCycle);tbtn('tb-pause',togglePause);
-function pauseLabels(){$('pb-fa').textContent='Flight assist: '+(S.fa?'on':'off');$('pb-cam').textContent='Camera: '+(S.camMode==='chase'?'chase':'tactical')}
+function pauseLabels(){$('pb-fa').textContent='Orbit assist: '+(S.fa?'on':'off');$('pb-cam').textContent='Camera: '+(S.camMode==='chase'?'chase':'tactical')}
 $('pb-fa').onclick=()=>{S.fa=!S.fa;pauseLabels()};$('pb-cam').onclick=()=>{S.camMode=S.camMode==='chase'?'tac':'chase';pauseLabels()};
 setTouch(COARSE);
 

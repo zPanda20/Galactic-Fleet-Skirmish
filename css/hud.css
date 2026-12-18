@@ -190,3 +190,9 @@ body.admiral #p-vel,body.admiral #p-ord{display:none}
 body.touch #p-adm .adm-hint{display:none}
 body.cmd #p-ord{display:none}
 body.touch #p-adm{width:min(520px,calc(100vw - 230px))}
+
+/* orbit assist switch, shown big in the first three battles */
+#assist-tip{position:fixed;left:50%;bottom:calc(var(--k,1)*150px);transform:translateX(-50%);z-index:5;max-width:min(560px,88vw);padding:9px 16px;font:600 13.5px/1.35 'Chakra Petch',system-ui,sans-serif;letter-spacing:.03em;
+ color:#ffe7b0;background:rgba(20,14,4,.82);border:2px solid #ffb020;border-radius:6px;cursor:pointer;animation:apulse 1.6s ease-in-out infinite;pointer-events:auto}
+#assist-tip.on{color:#c8fbff;background:rgba(4,16,22,.8);border-color:#49e8ff;animation:none}
+@keyframes apulse{50%{box-shadow:0 0 0 6px rgba(255,176,32,.18)}}

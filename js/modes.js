@@ -33,6 +33,7 @@ function autopilot(s,dt){const T0=s.apT&&!s.apT.dead&&s.apT.team>0?s.apT:(S.lock
  if(T0){const dx=T0.x-s.x,dz=T0.z-s.z,d=hypot(dx,dz)||1,ux=dx/d,uz=dz/d,rad=clamp((d-470)/300,-1,1);dvx=ux*rad*1.2+(-uz*orb)*(1-abs(rad)*.5);dvz=uz*rad*1.2+(ux*orb)*(1-abs(rad)*.5)}
  else{dvx=-s.vx*.01;dvz=-s.vz*.01}
  {const px=s.x+s.vx*1.6,pz=s.z+s.vz*1.6,md=min(hypot(s.x,s.z),hypot(px,pz)),ex=hypot(px,pz)<hypot(s.x,s.z)?px:s.x,ez=hypot(px,pz)<hypot(s.x,s.z)?pz:s.z,el=hypot(ex,ez)||1;if(md<MR+300){const k=(MR+300-md)/80;dvx+=ex/el*k*2.5;dvz+=ez/el*k*2.5}const md2=hypot(s.x,s.z);if(md2>ARENA-250){dvx-=s.x/md2;dvz-=s.z/md2}}
+ {const[rx,rz]=rockAvoid(s,3);dvx+=rx;dvz+=rz}
  const o=s.apOrder;if(o&&(o.type==='engage'||o.type==='escort'))s.apOrder=null;
  if(o&&o.type==='move'){const ex=o.x-s.x,ez=o.z-s.z,ed=hypot(ex,ez);if(ed<70)s.apOrder={type:'hold'};else{dvx=ex/ed;dvz=ez/ed}}
  if(o&&o.type==='hold'){const fwd=s.vx*sin(s.ang)+s.vz*cos(s.ang),ta=T0?atan2(T0.x-s.x,T0.z-s.z):s.ang;return{turn:clamp(angDiff(s.ang,ta)*2,-1,1),thr:fwd>20?-1:0}}

@@ -16,6 +16,7 @@
 
 <div class="hud" id="hud"><div class="p" id="p-xtra"></div><div class="p" id="p-obj"></div><div class="p off" id="p-warn"></div><div class="p off" id="p-toast"></div><div class="p" id="p-mode"></div><div class="p" id="p-adm"><div class="adm-head">Fleet orders</div><div id="adm-sel"></div><div class="adm-btns"><button data-a="all">All ships</button><button data-a="engage">Engage</button><button data-a="focus">Focus fire on lock</button><button data-a="hold">Hold</button><button data-a="escort">Escort flagship</button><button data-a="take">Take command</button><button data-a="helm">Back to helm</button></div><div class="adm-hint">Right-click: move, or attack an enemy · double-click a ship: take command</div></div><div class="p" id="p-score"></div><div class="p" id="p-hull"></div><div class="p" id="p-vel"></div><div class="p" id="p-ord"></div></div>
 <div class="hud" id="banner"></div>
+<button id="assist-tip" hidden></button>
 
 <div id="touch"><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div>
 <button class="tb" id="tb-flip">Flip<br>burn</button><button class="tb" id="tb-msl">Missiles</button><button class="tb" id="tb-lock">Lock</button><button class="tb" id="tb-pause" aria-label="Pause">II</button><button class="tb" id="tb-gun">Gun</button><button class="tb" id="tb-fleet">Fleet</button><button class="tb" id="tb-turret">Turret</button></div>
@@ -30,7 +31,7 @@
     <div><kbd>Left click</kbd>Fire railgun at cursor</div>
     <div><kbd>Right click</kbd>Lock target near cursor</div>
     <div><kbd>F</kbd>Fire missile salvo at lock</div>
-    <div><kbd>G</kbd>Gunner mode: man a turret, the AI flies</div><div><kbd>T</kbd>Swap turret: railgun / PDC</div><div><kbd>Tab</kbd>Admiral: command your squadron (campaign)</div><div><kbd>H</kbd>Back to your flagship</div><div><kbd>V</kbd>Flight assist on / off</div>
+    <div><kbd>G</kbd>Gunner mode: man a turret, the AI flies</div><div><kbd>T</kbd>Swap turret: railgun / PDC</div><div><kbd>Tab</kbd>Admiral: command your squadron (campaign)</div><div><kbd>H</kbd>Back to your flagship</div><div><kbd>V</kbd>Orbit assist on / off: settles you into a safe orbit when you let go</div>
     <div><kbd>C</kbd>Chase / tactical camera</div>
     <div><kbd>Wheel</kbd>Zoom</div>
     <div><kbd>P</kbd>Pause &nbsp;<kbd>M</kbd>Mute &nbsp;<kbd>B</kbd>Glow</div>
@@ -42,7 +43,7 @@
     <div><kbd>Flip burn</kbd>Flip and burn (hold to keep burning)</div>
     <div><kbd>Missiles</kbd>Fire a salvo at your locked target</div>
     <div><kbd>Lock</kbd>Cycle targets, or tap an enemy to lock it</div>
-    <div><kbd>II</kbd>Pause, flight assist and camera</div>
+    <div><kbd>II</kbd>Pause, orbit assist and camera</div>
   </div>
   <p class="note rot">Turn your phone sideways for the best view.</p>
   <p class="note">The dotted line ahead of your ship is where gravity will carry you if you stop thrusting. It turns red if it hits the moon.</p>
@@ -77,10 +78,10 @@
 
 <div class="scr" id="s-pause"><div class="card">
   <h2>Paused</h2>
-  <div class="row touch-only" style="margin:4px 0 16px"><button class="ghost" id="pb-fa">Flight assist: on</button><button class="ghost" id="pb-cam">Camera: chase</button></div>
+  <div class="row touch-only" style="margin:4px 0 16px"><button class="ghost" id="pb-fa">Orbit assist: off</button><button class="ghost" id="pb-cam">Camera: chase</button></div>
   <div class="keys mouse-only">
     <div><kbd>W</kbd><kbd>S</kbd>Thrust / reverse</div><div><kbd>A</kbd><kbd>D</kbd>Turn</div><div><kbd>Q</kbd><kbd>E</kbd>Strafe</div><div><kbd>Space</kbd>Flip and burn (hold to reverse)</div>
-    <div><kbd>Left click</kbd>Railgun</div><div><kbd>Right click</kbd>Lock</div><div><kbd>F</kbd>Missiles</div><div><kbd>V</kbd>Flight assist</div><div><kbd>C</kbd>Camera</div>
+    <div><kbd>Left click</kbd>Railgun</div><div><kbd>Right click</kbd>Lock</div><div><kbd>F</kbd>Missiles</div><div><kbd>V</kbd>Orbit assist</div><div><kbd>C</kbd>Camera</div>
   </div>
   <div class="row"><button id="btn-resume">Resume</button><button class="ghost" id="btn-quit">Restart from wave 1</button></div>
 </div></div>
