@@ -6,9 +6,10 @@ function txt(tag,text,cls){const e=document.createElement(tag);e.textContent=tex
 /* The map is a schematic of the real orbits: every planet keeps its true angle round the Sun, so you can watch it
    move turn by turn, but the orbit sizes are evened out, each planet's moons sit in a neat ring round it, and
    crowded systems are nudged apart along their orbits so nothing overlaps. Lanes still come from the true orbits. */
-const MAPC={x:500,y:320},SQ=.6;
-const DR={mercury:62,venus:100,earth:142,mars:190,vesta:240,ceres:240,pallas:240,jupiter:316,saturn:396,uranus:446,neptune:484};
-const SYS_R={earth:34,mars:34,jupiter:52,saturn:44,uranus:24,neptune:24};
+/* straight top-down: orbits are true circles round the Sun */
+const MW=800,MH=800,MAPC={x:400,y:400},SQ=1;
+const DR={mercury:44,venus:74,earth:110,mars:152,vesta:194,ceres:194,pallas:194,jupiter:244,saturn:296,uranus:336,neptune:368};
+const SYS_R={earth:30,mars:30,jupiter:44,saturn:38,uranus:22,neptune:22};
 const worldR=id=>5+(ARENAS[id]?ARENAS[id].r:120)/36;
 const LAYOUT={};
 function mapLayout(turn){if(LAYOUT[turn])return LAYOUT[turn];const B=[];
@@ -29,7 +30,7 @@ function mapLayout(turn){if(LAYOUT[turn])return LAYOUT[turn];const B=[];
 function openMap(){const c=CAMP;if(!c)return;S.state='title';if(c.sel&&!NODES[c.sel])c.sel=null;
  if(!c.sel){c.sel=threatList(c)[0]?.node||Object.keys(NODES).find(id=>canAttack(c,id))||null}
  drawMap();drawSide();show('s-map');$('s-map').scrollTop=0;
- {const sc=$('m-scroll'),p=c.sel&&mapLayout(c.turn).pos[c.sel];if(sc.scrollWidth>sc.clientWidth+4&&p)sc.scrollLeft=p[0]/1000*sc.scrollWidth-sc.clientWidth/2}
+ {const sc=$('m-scroll'),p=c.sel&&mapLayout(c.turn).pos[c.sel];if(sc.scrollWidth>sc.clientWidth+4&&p)sc.scrollLeft=p[0]/MW*sc.scrollWidth-sc.clientWidth/2}
  let seenHelp=null;try{seenHelp=localStorage.getItem(HELP_KEY)}catch(e){}if(!seenHelp)mapHelp(true);else mapHelp(false)}
 /* first-visit explainer; the ? button brings it back */
 const HELP_KEY='fleetMapHelp1';
@@ -42,7 +43,7 @@ function drawMap(){const c=CAMP,svg=$('m-svg');svg.textContent='';const T0=c.tur
  const sel=c.sel&&NODES[c.sel]?c.sel:null,mine=id=>c.owners[id]===c.fac,front=new Set(Object.keys(NODES).filter(id=>canAttack(c,id))),placed=[];
  const L1=sv('g',{},svg),L2=sv('g',{},svg),L3=sv('g',{},svg),L4=sv('g',{},svg);
  /* the Sun, orbits and the belt */
- sv('circle',{cx:MAPC.x,cy:MAPC.y,r:58,fill:'url(#sunG)'},L1);sv('circle',{cx:MAPC.x,cy:MAPC.y,r:10,fill:'#fff6d8'},L1);sv('text',{x:MAPC.x,y:MAPC.y+26,'text-anchor':'middle',class:'m-zone'},L1).textContent='SUN';placed.push([MAPC.x-24,MAPC.y+14,MAPC.x+24,MAPC.y+30]);
+ sv('circle',{cx:MAPC.x,cy:MAPC.y,r:36,fill:'url(#sunG)'},L1);sv('circle',{cx:MAPC.x,cy:MAPC.y,r:10,fill:'#fff6d8'},L1);sv('text',{x:MAPC.x,y:MAPC.y+24,'text-anchor':'middle',class:'m-zone'},L1).textContent='SUN';placed.push([MAPC.x-24,MAPC.y-12,MAPC.x+24,MAPC.y+28]);
  const seen=new Set();for(const k in ORB){const r=DR[k];if(seen.has(r))continue;seen.add(r);const belt=k==='vesta'||k==='ceres'||k==='pallas';
   sv('ellipse',{cx:MAPC.x,cy:MAPC.y,rx:r,ry:r*SQ,fill:'none',stroke:belt?'rgba(200,175,130,.08)':'rgba(140,170,210,.12)','stroke-width':belt?12:1},L1)}
  {const bn=['vesta','ceres','pallas'].map(id=>L.sys[id].th);let best=-Math.PI/2,bd=-1;for(let a=-PI;a<PI;a+=PI/12){const d=min(...bn.map(t=>abs(Math.atan2(sin(a-t),cos(a-t)))));if(d>bd){bd=d;best=a}}
@@ -89,7 +90,7 @@ function drawMap(){const c=CAMP,svg=$('m-svg');svg.textContent='';const T0=c.tur
  /* names last, placed where they do not cover anything */
  const ids=Object.keys(NODES).sort((a,b)=>(b===sel)-(a===sel)||mine(b)-mine(a));
  for(const id of ids){const n=NODES[id],[x,y]=at(id),R=worldR(id),w=n.name.length*6.2+4,cand=[[0,-R-7],[0,R+21],[R+6+w/2,4],[-R-6-w/2,4],[R+2+w/2,-R-4],[-R-2-w/2,-R-4],[R+2+w/2,R+14],[-R-2-w/2,R+14],[0,-R-19],[0,R+33]];let pk=cand[0],pc=1e9;
-  for(const[cx,cy]of cand){const b=[x+cx-w/2,y+cy-10,x+cx+w/2,y+cy+2];if(b[0]<2||b[2]>998||b[1]<2||b[3]>638)continue;let cost=0;for(const q of placed)cost+=max(0,min(b[2],q[2])-max(b[0],q[0]))*max(0,min(b[3],q[3])-max(b[1],q[1]));if(cost<pc-.5){pc=cost;pk=[cx,cy]}if(!cost)break}
+  for(const[cx,cy]of cand){const b=[x+cx-w/2,y+cy-10,x+cx+w/2,y+cy+2];if(b[0]<2||b[2]>MW-2||b[1]<2||b[3]>MH-2)continue;let cost=0;for(const q of placed)cost+=max(0,min(b[2],q[2])-max(b[0],q[0]))*max(0,min(b[3],q[3])-max(b[1],q[1]));if(cost<pc-.5){pc=cost;pk=[cx,cy]}if(!cost)break}
   placed.push([x+pk[0]-w/2,y+pk[1]-10,x+pk[0]+w/2,y+pk[1]+2]);const t=sv('text',{x:x+pk[0],y:y+pk[1],'text-anchor':'middle',class:'m-lbl'+(mine(id)?' mine':'')+(sel===id?' sel':'')},L4);t.textContent=n.name}}
 function laneNotes(c,id){const now=lanesAt(c.turn),next=lanesAt(c.turn+1),out=[];for(const l of now.list){if(l.a!==id&&l.b!==id)continue;const o=l.a===id?l.b:l.a,k=[l.a,l.b].sort().join('|');out.push(NODES[o].name+(l.kind!=='local'&&!next.keyset.has(k)?' (closes next turn)':l.kind==='long'?' (long haul)':''))}
  const op=[];for(const l of next.list){if(l.a!==id&&l.b!==id)continue;const k=[l.a,l.b].sort().join('|');if(!now.keyset.has(k))op.push(NODES[l.a===id?l.b:l.a].name)}

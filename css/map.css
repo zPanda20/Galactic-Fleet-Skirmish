@@ -37,10 +37,11 @@ body.yard #yard-ui{display:block}
 .m-intent{pointer-events:none}
 
 /* readable war map (1.1) */
-.mapbox{position:relative}
+.mapbox{position:relative;margin:0 auto}
 .mapscroll{overflow-x:auto;overscroll-behavior-x:contain}
 @media (max-width:1000px){.mapwrap{grid-template-columns:1fr}}
-@media (max-width:760px){#m-svg{width:760px;max-width:none}}
+@media (min-width:1001px){.mapbox{width:min(100%,max(560px,calc(100vh - 150px)))}}
+@media (max-width:640px){#m-svg{width:640px;max-width:none}}
 .m-helpbtn{position:absolute;top:8px;right:8px;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;font-size:17px;font-weight:700}
 .m-help{position:absolute;left:12px;top:12px;max-width:min(430px,calc(100% - 64px));background:rgba(4,9,18,.94);border:1px solid rgba(255,255,255,.22);padding:14px 16px;font-size:14px;line-height:1.45}
 .m-help[hidden]{display:none}
@@ -67,3 +68,5 @@ body.yard #yard-ui{display:block}
 .k-you{border:3px solid var(--acc);background:rgba(255,255,255,.1)}
 .k-tgt{border:2px dashed rgba(255,255,255,.8)}
 .k-thr{border:2px solid #FF4A4A;background:rgba(255,74,74,.2)}
+
+.m-lbl{font-size:13px}
