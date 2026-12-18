@@ -33,14 +33,16 @@ function openMap(){const c=CAMP;if(!c)return;S.state='title';if(c.sel&&!NODES[c.
  drawMap();drawSide();show('s-map');$('s-map').scrollTop=0;
  {const sc=$('m-scroll'),p=c.sel&&mapLayout(c.turn).pos[c.sel];if(sc.scrollWidth>sc.clientWidth+4&&p)sc.scrollLeft=p[0]/MW*sc.scrollWidth-sc.clientWidth/2}
  let seenHelp=null;try{seenHelp=localStorage.getItem(HELP_KEY)}catch(e){}if(!seenHelp)mapHelp(true);else mapHelp(false)}
-/* portraits load from portraits/<id>.png; until a file exists, a silhouette in the faction colour stands in */
+/* portraits load from portraits/<id>.webp (or .png); until a file exists, a silhouette in the faction colour stands in */
 const NO_PORT=new Set();
 function silhouette(col){const s=document.createElementNS(SVGNS,'svg');s.setAttribute('viewBox','0 0 40 40');s.innerHTML=`<rect width="40" height="40" fill="#0b1220"/><circle cx="20" cy="15" r="7.5" fill="${col}" opacity=".6"/><path d="M5 40c1.5-10 7.5-14.5 15-14.5S33.5 30 35 40z" fill="${col}" opacity=".6"/>`;return s}
 function portraitEl(ch,size){const F=FACTIONS[ch.f],w=document.createElement('span');w.className='m-port'+(ch.alive?'':' dead');w.style.width=w.style.height=size+'px';w.style.borderColor=F.css;w.title=charName(ch);
- if(NO_PORT.has(ch.img))w.append(silhouette(F.css));else{const img=new Image();img.alt='';img.onerror=()=>{NO_PORT.add(ch.img);img.replaceWith(silhouette(F.css))};img.src=`portraits/${ch.img}.png`;w.append(img)}return w}
+ if(NO_PORT.has(ch.img))w.append(silhouette(F.css));else{const img=new Image();img.alt='';img.decoding='async';let tried=0;img.onerror=()=>{if(!tried++){img.src=`portraits/${ch.img}.png`;return}NO_PORT.add(ch.img);img.replaceWith(silhouette(F.css))};img.src=`portraits/${ch.img}.webp`;w.append(img)}return w}
+/* a commander's card at the start of a battle they are in */
+function showCmdr(ch,line){const c=$('cmdr-card');if(!c||!ch)return;c.textContent='';c.style.borderColor=FACTIONS[ch.f].css;const t=document.createElement('div');t.append(txt('b',charName(ch)),txt('small',line));c.append(portraitEl(ch,84),t);c.hidden=false;c.classList.remove('out');clearTimeout(c._t);c._t=setTimeout(()=>{c.classList.add('out');setTimeout(()=>c.hidden=true,600)},4800)}
 function cmdRow(c,fl){const ch=fl.cmd&&c.chars&&c.chars[fl.cmd],r=document.createElement('div');r.className='m-cmd';
  if(fl.pl&&!ch){r.append(txt('span','You command this fleet\'s flagship.','note'));return r}if(!ch)return null;
- const ga=c.lead[fl.f].ga===ch.id,t=document.createElement('div');t.append(txt('b',charName(ch)),txt('div',(ga?`Grand Admiral of the ${FACTIONS[fl.f].name}`:'Fleet commander')+(ch.player?' (you)':''),'note'));r.append(portraitEl(ch,52),t);return r}
+ const ga=c.lead[fl.f].ga===ch.id,t=document.createElement('div');t.append(txt('b',charName(ch)),txt('div',(ga?`Grand Admiral of the ${FACTIONS[fl.f].name}`:'Fleet commander')+(ch.player?' (you)':''),'note'));r.append(portraitEl(ch,72),t);return r}
 const threatAt=(c,id)=>c.owners[id]===c.fac&&inbound(c,id,c.fac).length>0;
 const selFleet=c=>c.selF&&fleetById(c,c.selF);
 function refreshMap(){saveCampaign();drawMap();drawSide()}
@@ -148,7 +150,7 @@ function drawSide(){const c=CAMP,me=FACTIONS[c.fac],role=roleOf(c),pf=playerFlee
  const st=$('m-standing');st.textContent='';const tot=Object.keys(NODES).length;
  for(const f of FAC_IDS.slice().sort((a,b)=>held(c,b)-held(c,a))){const n=held(c,f),r=document.createElement('div');r.className='m-row';const nm=txt('span',FACTIONS[f].name+(f===c.fac?' (you)':''));nm.style.color=FACTIONS[f].css;
   const bar=document.createElement('i');bar.style.width=(n/tot*100)+'%';bar.style.background=FACTIONS[f].css;const bw=document.createElement('span');bw.className='m-bar';bw.append(bar);r.append(nm,bw,txt('span',`${n} \u00b7 ${c.fleets.filter(x=>x.f===f).length} fl`));st.append(r)}
- if(c.lead){const box=document.createElement('div');box.className='m-leaders';for(const f of FAC_IDS){const ch=c.chars[c.lead[f].ga],d=document.createElement('div');d.className='m-leader'+(alive(c,f)?'':' out');const nm=txt('span',ch.player?'You':ch.name.replace(/^"[^"]*" /,''));nm.style.color=FACTIONS[f].css;d.append(portraitEl(ch,44),nm);d.title=`${charName(ch)}, ${FACTIONS[f].name}`;box.append(d)}st.prepend(txt('div','Grand Admirals','m-subh'),box)}
+ if(c.lead){const box=document.createElement('div');box.className='m-leaders';for(const f of FAC_IDS){const ch=c.chars[c.lead[f].ga],d=document.createElement('div');d.className='m-leader'+(alive(c,f)?'':' out');const nm=txt('span',ch.player?'You':ch.name.split(' ').pop());nm.style.color=FACTIONS[f].css;d.append(portraitEl(ch,52),nm);d.title=`${charName(ch)}, ${FACTIONS[f].name}`;box.append(d)}st.prepend(txt('div','Grand Admirals','m-subh'),box)}
  const ul=$('m-news');ul.textContent='';for(const line of c.news)ul.append(txt('li',line))}
 const shipsText=fl=>{const g=countKinds(fl.ships);return Object.entries(g).sort((a,b)=>POW[b[0]]-POW[a[0]]).map(([k,n])=>`${n} ${CLS[k].name.toLowerCase()}${n>1?'s':''}`).join(', ')||'no escorts'};
 function fleetPanel(c,fl,info,btn){const F=FACTIONS[fl.f],own=fl.f===c.fac,cmd=commands(c,fl)&&!c.pending,role=roleOf(c);

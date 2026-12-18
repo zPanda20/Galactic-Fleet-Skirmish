@@ -204,3 +204,13 @@ body.impact2 #c,body.impact2 #ov{filter:grayscale(1) contrast(9) brightness(1.3)
 #y-boom{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
 #y-boom span{color:var(--dim);font-size:14px;margin-right:4px}
 #y-boom button{min-height:38px;padding:4px 14px;font-size:14px;background:transparent;border:1px solid rgba(255,176,32,.6);color:#ffd28a}
+
+/* a commander's card at the start of a battle */
+#cmdr-card{position:fixed;left:50%;top:max(calc(var(--k,1)*230px),30vh);transform:translateX(-50%);z-index:4;display:flex;gap:12px;align-items:center;max-width:min(460px,90vw);padding:10px 14px 10px 10px;
+ background:rgba(5,8,14,.88);border:2px solid;border-radius:8px;pointer-events:none;animation:cin .35s ease-out;transition:opacity .5s}
+#cmdr-card.out{opacity:0}
+#cmdr-card b{display:block;font:700 16px 'Chakra Petch',system-ui,sans-serif;color:#fff}
+#cmdr-card small{display:block;font-size:13px;line-height:1.35;color:#c8d4e2;margin-top:3px}
+#cmdr-card .m-port{border-width:2px}
+.m-port img,.m-port svg{width:100%;height:100%;display:block;object-fit:cover}
+@keyframes cin{from{opacity:0;transform:translate(-50%,-10px)}}

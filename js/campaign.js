@@ -296,7 +296,9 @@ function startFleetBattle(bi,card){const c=CAMP,b=c.pending&&c.pending.battles[b
  const pf=playerFleet(c);if(pf&&(b.deep?mine.fl.includes(pf.id):pf.at===id)){spawnSquadron(c);for(const s of S.ships)if(s.ally&&s.rec&&pf.ships.includes(s.rec))applyUp(s,pf.up)}
  for(const fid of mine.fl){const fl=fleetById(c,fid);if(fl&&!fl.pl)spawnAllies(fl.ships.map(r=>({kind:r.kind,rec:r,up:fl.up})),c.fac,`${fl.name} is fighting beside you`)}
  if(own===c.fac)spawnAllies(garrisonShips(c.gar[id]+(card==='bulwark'?2:0)).map(k=>({kind:k})).concat(Array.from({length:c.def[id]},()=>({kind:'destroyer',arm:1.5,name:`${NODES[id].name} station`}))),c.fac,`${NODES[id].name} garrison joins the defence`);
- if(card==='reinf')spawnAllies([{kind:'frigate'},{kind:'frigate'}],c.fac,'Reinforcements have arrived')}
+ if(card==='reinf')spawnAllies([{kind:'frigate'},{kind:'frigate'}],c.fac,'Reinforcements have arrived');
+ {const cmds=foes.flatMap(fo=>fo.sd.fl.map(i=>fleetById(c,i))).filter(fl=>fl&&fl.cmd&&c.chars[fl.cmd]).map(fl=>c.chars[fl.cmd]),ga=cmds.find(ch=>c.lead[ch.f].ga===ch.id),nm=ga||cmds.find(ch=>ch.named);
+  if(nm)setTimeout(()=>showCmdr(nm,ga?`Grand Admiral of the ${FACTIONS[nm.f].name} commands this fleet. Destroy the flagship and they may fall.`:`Commands the ${FACTIONS[nm.f].adj} fleet here.`),1200)}}
 function startSkirmish(){S.mode='skirmish';WAVES=SKIRMISH_WAVES;setArena(null);newGame()}
 function leaveBattle(){clearWorld();S.player=null;S.flag=null;S.view='captain';S.sel=[];S.state='title';S.paused=false;S.cine=null;S.fb=null;S.sabot=false;document.body.classList.remove('ingame','sawfx');$('banner').style.opacity=0}
 /* outcome: 'won' | 'lost' (ship disabled) | 'retreat' */
