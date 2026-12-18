@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i);
 const {sin,cos,atan2,hypot,sqrt,abs,min,max,random,PI}=Math,TAU=PI*2;
 const rnd=(a,b)=>a+random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 const angDiff=(a,b)=>{let d=(b-a)%TAU;if(d>PI)d-=TAU;if(d<-PI)d+=TAU;return d};
-const GM=1.2e6,MR=160,ARENA=1750;
+let GM=1.2e6,MR=160;const ARENA=1750;
 const C={player:0x49e8ff,enemy:0xff6b2c,saw:0xff2850,debris:0x3f5679};
 const PC={cy:[.3,.9,1],white:[1,1,1],fire:[1,.5,.13],ember:[1,.3,.1],red:[1,.13,.3],yel:[1,.9,.55],dust:[.35,.42,.55]};
 
@@ -38,6 +38,6 @@ return new THREE.CanvasTexture(c)}
 const moon=new THREE.Mesh(new THREE.SphereGeometry(MR,64,40),new THREE.MeshLambertMaterial({map:moonTex()}));scene.add(moon);
 const atmo=new THREE.Mesh(new THREE.SphereGeometry(MR*1.07,48,32),new THREE.MeshBasicMaterial({color:0x1e74c8,transparent:true,opacity:.14,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(atmo);
 function circle(r,col,y=-3){const pts=[];for(let k=0;k<=160;k++){const a=k/160*TAU;pts.push(new THREE.Vector3(cos(a)*r,y,sin(a)*r))}return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:col}))}
-[260,420,640,900].forEach((r,i)=>scene.add(circle(r,i?0x0e1a2c:0x152843)));
+const GUIDES=[260,420,640,900].map((r,i)=>{const c=circle(r,i?0x0e1a2c:0x152843);scene.add(c);return c});
 scene.add(circle(ARENA,0x3a1020));
 

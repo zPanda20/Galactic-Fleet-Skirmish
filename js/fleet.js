@@ -21,7 +21,7 @@ function spawnSquadron(c){const P=S.flag,docked=fleetOf(c).filter(r=>r.hp<factio
 const allies=()=>S.ships.filter(s=>s.ally&&!s.dead);
 /* who each ship shoots at */
 function aiTarget(s,dt){s.tT=(s.tT||0)-dt;
- if(s.team===1){if(s.tT<=0||!s.tgt||s.tgt.dead){s.tT=1.2;let b=null,bd=1e9;for(const o of S.ships){if(o.dead||o.team!==0)continue;const d=hypot(o.x-s.x,o.z-s.z)*(o===S.flag?.8:1);if(d<bd){bd=d;b=o}}s.tgt=b}return s.tgt}
+ if(s.team>0){if(s.tT<=0||!s.tgt||s.tgt.dead){s.tT=1.2;let b=null,bd=1e9;for(const o of S.ships){if(o.dead||o.team===s.team||o.kind==='saw'&&s.team>0)continue;const d=hypot(o.x-s.x,o.z-s.z)*(o===S.flag?.9:o.team===0?1:s.lastT===o.team?.7:1);if(d<bd){bd=d;b=o}}s.tgt=b}return s.tgt}
  const o=s.order||{};if(o.type==='attack'&&o.tgt&&!o.tgt.dead)return s.tgt=o.tgt;if(o.type==='attack')s.order={type:'engage'};
  if(s.tT<=0||!s.tgt||s.tgt.dead){s.tT=1;const reach=s.order&&(s.order.type==='hold'||s.order.type==='move')?s.c.range*1.6:1800;s.tgt=nearestEnemy(s.x,s.z,reach,1)}return s.tgt}
 /* orders steer allies; returns [dvx,dvz,speed factor] or null to keep the fighting movement */
@@ -30,6 +30,10 @@ function allySteer(s){if(s.hp<s.maxHp*.25&&s!==S.player&&s.order.type!=='withdra
  if(o.type==='engage'||o.type==='attack')return null;
  if(o.type==='hold')return[0,0,0];let px,pz;if(o.type==='escort'){const F=S.flag;if(!F||F.dead)return null;px=F.x+o.ox;pz=F.z+o.oz}else{px=o.x;pz=o.z}
  const ex=px-s.x,ez=pz-s.z,ed=hypot(ex,ez);if(ed<50)return[0,0,0];return[ex/ed,ez/ed,min(1,ed/260)]}
+/* your own navy's strike on the same world: AI ships that fight beside you (not part of your squadron) */
+function spawnFriends(c){const t=c.intents.find(x=>x.node===c.battle.node&&x.by===c.fac),P=S.flag;if(!t||!P)return;const kinds=t.g>=3?['destroyer','frigate']:t.g>=2?['frigate','corvette']:['corvette'];
+ kinds.forEach((k,i)=>{const a=P.ang+PI/2*(i?1:-1),x=P.x+sin(a)*160,z=P.z+cos(a)*160,s=spawnAlly({name:`${FACTIONS[c.fac].adj} ${CLS[k].name.toLowerCase()}`,kind:k,hp:1e4,temp:true},c.fac,x,z,P.ang);s.vx=P.vx;s.vz=P.vz});
+ setTimeout(()=>toast(`${kinds.length} ${FACTIONS[c.fac].adj} ship${kinds.length>1?'s':''} from ${NODES[t.from].name} joining the attack`,2.6),2200)}
 function allyLost(s){if(s.rec)s.rec.dead=true;toast(`${s.c.name} lost`,2.4);if(S.lock===s)S.lock=null;S.sel=(S.sel||[]).filter(x=>x!==s);
  if(s===S.player){S.player=S.flag;S.view='captain';toast(`${s.c.name} lost. Back aboard the flagship`,2.6)}}
 
@@ -58,7 +62,7 @@ function toggleAdmiral(){if(S.view==='admiral'){S.view='captain';S.sel=[];toast(
  if(!canAdmiral()){toast(S.mode==='campaign'&&CAMP?`Admiral mode unlocks at ${rankName(CAMP,2)} rank`:'Admiral mode is part of the campaign',2.4);return}
  if(!allies().length){toast('No squadron in this battle. Commission ships at refit',2.6);return}
  backToFlag();S.view='admiral';S.fb=null;S.sel=allies();S.acx=S.flag.x;S.acz=S.flag.z;S.pan=false;toast('Admiral view: time slowed',1.4);tone(400,600,.15,'triangle',.06)}
-function pickShip(x,z,team,maxd){let b=null,bd=maxd;for(const s of S.ships){if(s.dead||s.team!==team||team===1&&!seen(s))continue;const[px,py,f]=proj(s.x,s.z);if(!f)continue;const d=hypot(px-x,py-z)-min(30,s.r);if(d<bd){bd=d;b=s}}return b}
+function pickShip(x,z,team,maxd){let b=null,bd=maxd;for(const s of S.ships){if(s.dead||(team>0?!(s.team>0)||!seen(s):s.team!==team))continue;const[px,py,f]=proj(s.x,s.z);if(!f)continue;const d=hypot(px-x,py-z)-min(30,s.r);if(d<bd){bd=d;b=s}}return b}
 function admiralSelect(sx,sy,add){const s=pickShip(sx,sy,0,34);if(!s){if(!add)S.sel=[];return}
  if(add){S.sel=S.sel.includes(s)?S.sel.filter(x=>x!==s):S.sel.concat(s)}else S.sel=[s];
  const now=performance.now();if(s.ally&&S.lastPick===s&&now-S.lastPickT<350)takeCommand(s);S.lastPick=s;S.lastPickT=now}

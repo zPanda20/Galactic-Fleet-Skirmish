@@ -28,7 +28,7 @@ function setView(v,gun){const P=S.player;if(!P||P.dead||S.state!=='play'&&S.stat
 function toggleGunner(){if(S.view==='gunner')setView('captain');else setView('gunner',S.prompt?S.prompt.gun:S.gun)}
 function swapTurret(){if(S.view!=='gunner')return;S.gun=S.gun==='rail'?'pdc':'rail';toast(S.gun==='pdc'?'PDC turret':'Railgun turret',1.2)}
 /* the flight computer: keep a fighting range around the target, stay clear of the moon and the zone edge */
-function autopilot(s,dt){const T0=s.apT&&!s.apT.dead&&s.apT.team===1?s.apT:(S.lock&&!S.lock.dead?S.lock:nearestEnemy(s.x,s.z,4000,1));s.apT=T0;
+function autopilot(s,dt){const T0=s.apT&&!s.apT.dead&&s.apT.team>0?s.apT:(S.lock&&!S.lock.dead?S.lock:nearestEnemy(s.x,s.z,4000,1));s.apT=T0;
  s.apSw=(s.apSw||0)-dt;if(s.apSw<=0){s.apSw=rnd(6,11);s.apOrb=random()<.5?1:-1}const orb=s.apOrb||1;let dvx,dvz;
  if(T0){const dx=T0.x-s.x,dz=T0.z-s.z,d=hypot(dx,dz)||1,ux=dx/d,uz=dz/d,rad=clamp((d-470)/300,-1,1);dvx=ux*rad*1.2+(-uz*orb)*(1-abs(rad)*.5);dvz=uz*rad*1.2+(ux*orb)*(1-abs(rad)*.5)}
  else{dvx=-s.vx*.01;dvz=-s.vz*.01}
@@ -48,8 +48,8 @@ function autoWeapons(s,dt){const T0=s.apT;if(!T0)return;
  S.autoMsl=(S.autoMsl||0)-dt;if(S.autoMsl<=0&&S.ammo>0&&hypot(T0.x-s.x,T0.z-s.z)<1200){S.autoMsl=8;const keep=S.lock;S.lock=T0;fireSalvo();if(keep&&!keep.dead)S.lock=keep}}
 /* the game offers the guns at big moments */
 function gunPrompts(dt){const P=S.player;S.promptCd=(S.promptCd||0)-dt;if(S.prompt){S.prompt.t-=dt;if(S.prompt.t<=0)S.prompt=null}
- if(S.view!=='captain'||S.promptCd>0||S.state!=='play'||!canGunner()||!P||P.dead)return;let inc=0;for(const m of S.missiles)if(m.team===1&&!m.dead&&hypot(m.x-P.x,m.z-P.z)<900)inc++;
+ if(S.view!=='captain'||S.promptCd>0||S.state!=='play'||!canGunner()||!P||P.dead)return;let inc=0;for(const m of S.missiles)if(m.team>0&&!m.dead&&hypot(m.x-P.x,m.z-P.z)<900)inc++;
  const key=T.on?'tap Gun':'press G';
  if(inc>=6){S.prompt={gun:'pdc',t:5};S.promptCd=25;toast(`Missile swarm inbound: ${key} to man the PDCs`,5);return}
- if(S.railCd<=0)for(const e of S.ships)if(!e.dead&&e.team===1&&e.r>=19&&seen(e)&&hypot(e.x-P.x,e.z-P.z)<900){S.prompt={gun:'rail',t:5};S.promptCd=25;toast(`${e.c.name} in range: ${key} to take the railgun`,5);return}}
+ if(S.railCd<=0)for(const e of S.ships)if(!e.dead&&e.team>0&&e.r>=19&&seen(e)&&hypot(e.x-P.x,e.z-P.z)<900){S.prompt={gun:'rail',t:5};S.promptCd=25;toast(`${e.c.name} in range: ${key} to take the railgun`,5);return}}
 function modeLabel(){if(S.player&&S.player.ally)return 'COMMANDING · '+S.player.c.name.toUpperCase();if(S.view==='gunner')return S.gun==='pdc'?'GUNNER \u00b7 PDC':'GUNNER \u00b7 RAILGUN';if(S.view==='admiral')return 'ADMIRAL';return 'CAPTAIN'}

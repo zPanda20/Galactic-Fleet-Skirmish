@@ -22,5 +22,5 @@ try{S.pfac=localStorage.getItem('fleetAlphaFaction')}catch(e){}if(!FACTIONS[S.pf
  const b=document.createElement('b');b.textContent=f.name;b.style.color=f.css;const sm=document.createElement('small');sm.textContent=FAC_SKIN[id];l.append(i,b,sm);box.appendChild(l);
  i.addEventListener('change',()=>{S.pfac=id;try{localStorage.setItem('fleetAlphaFaction',id)}catch(e){}applySkin(id)})}}
 applySkin(S.pfac);
-window.__fleet={S,openYard,closeYard,shipDesign,toggleAdmiral,admiralCmd,takeCommand,backToFlag,orderShip,allies,drawSquadron,toggleGunner,setView,swapTurret,rankOf,meritOf,get CAMP(){return CAMP},newCampaign,startBattle,battleOver,openMap,aiTurn,battlePlan,loadCampaign,openRefit,closeRefit,standDown,startSkirmish,NODES,canAttack,applySkin,SKINS,newGame,startWave,openDock,kill,step,spawnShip,FACTIONS,WAVES};
+window.__fleet={S,setArena,openYard,closeYard,shipDesign,toggleAdmiral,admiralCmd,takeCommand,backToFlag,orderShip,allies,drawSquadron,toggleGunner,setView,swapTurret,rankOf,meritOf,get CAMP(){return CAMP},newCampaign,startBattle,battleOver,openMap,aiTurn,battlePlan,loadCampaign,openRefit,closeRefit,standDown,startSkirmish,NODES,canAttack,threatList,strikersOn,applySkin,SKINS,newGame,startWave,openDock,kill,step,spawnShip,FACTIONS,WAVES};
 requestAnimationFrame(frame);

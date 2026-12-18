@@ -31,3 +31,9 @@ body.yard #yard-ui{display:block}
 #y-facs{display:flex;flex-wrap:wrap;gap:6px}
 #y-facs button{min-height:38px;padding:4px 14px;font-size:14px;background:transparent;border:1px solid rgba(255,255,255,.2)}
 #y-facs button.on{border-color:currentColor;background:rgba(255,255,255,.08)}
+
+.m-legend{font-size:12px;line-height:1.9}.m-legend .lg{display:inline-block;width:22px;height:0;border-top:2px solid rgba(255,255,255,.5);vertical-align:middle;margin:0 3px 0 6px}
+.m-legend .l2{border-top:2px dotted rgba(255,255,255,.45)}.m-legend .l3{border-top:2px dashed rgba(255,176,32,.9)}.m-legend .l4{border-top:2px dotted rgba(120,220,255,.6)}
+#m-svg{background:radial-gradient(ellipse at 50% 50%,rgba(255,150,60,.07),transparent 40%),rgba(2,5,12,.6)}
+.m-3way{font:700 9px/1 'Chakra Petch',system-ui;fill:#ffb020;letter-spacing:.06em;paint-order:stroke;stroke:#05070c;stroke-width:3px}
+.m-intent{pointer-events:none}

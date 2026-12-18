@@ -64,8 +64,8 @@ const SKINS={
    railName:D.railName,rail:D.ready?'Ready':Math.round(D.rail*100)+'%','rail.c':D.ready?'':'amber',pdc:D.pdc,lock:D.lock||'\u2014',
    warn:w==='msl'?`INCOMING \u00b7 ${plural(D.inc,'MISSILE')}`:w==='out'?'LEAVING THE BATTLESPACE':w==='crit'?'HULL CRITICAL':''}},
   live(D,dt){this.tt=(this.tt||0)-dt;if(this.tt>0)return;this.tt=.25;const e=$('trk');if(!e)return;const P=S.player,rows=[],code={corvette:'CRV',frigate:'FRG',destroyer:'DST',cruiser:'CRU',arsenal:'ARS',saw:'SAW',drone:'DRN'};
-   for(const s of S.ships)if(!s.dead&&s.team===1&&seen(s))rows.push({n:code[s.kind]+'-'+(s.tid||(s.tid=S.tidN=(S.tidN||0)+1)),d:hypot(s.x-P.x,s.z-P.z),f:max(0,s.hp)/s.maxHp,h:1});
-   let mc=0,md=1e9;for(const m of S.missiles)if(m.team===1&&!m.dead){mc++;md=min(md,hypot(m.x-P.x,m.z-P.z))}if(mc)rows.push({n:'MSL \u00d7'+mc,d:md,f:1,h:1});
+   for(const s of S.ships)if(!s.dead&&s.team>0&&seen(s))rows.push({n:code[s.kind]+'-'+(s.tid||(s.tid=S.tidN=(S.tidN||0)+1)),d:hypot(s.x-P.x,s.z-P.z),f:max(0,s.hp)/s.maxHp,h:1});
+   let mc=0,md=1e9;for(const m of S.missiles)if(m.team>0&&!m.dead){mc++;md=min(md,hypot(m.x-P.x,m.z-P.z))}if(mc)rows.push({n:'MSL \u00d7'+mc,d:md,f:1,h:1});
    rows.sort((a,b)=>a.d-b.d);let h='';rows.slice(0,6).forEach((r,i)=>{h+=`<span>T-${String(i+1).padStart(2,'0')}</span><span class="hostile">${r.n}</span><span>${(r.d/1000).toFixed(1)}</span><em class="hostile" style="width:${Math.round(r.f*100)}%"></em>`});e.innerHTML=h}},
  morningstar:{ret:'morningstar',lockFmt:(n,d,h)=>`${n} \u00b7 ${d} m \u00b7 hull ${h}%`,
   obj:`<div class="eye">${kk('eye')}</div><div class="ttl">${kk('title')}</div><div class="it">${kk('sub')}</div>`,
@@ -89,7 +89,7 @@ const SKINS={
   ord:`<div class="crt am"><div class="sticky fl">DONT OVERHEAT AGAIN</div><div>&gt; GUNS_</div><div>RAIL ...... ${kk('rail')}</div><div>MSL ....... ${kk('ammo')}</div><div>PDC ....... ${kk('pdc')}</div><div>LOCK ...... ${kk('lock')}</div></div>`,
   warn:`<div class="wp">${kk('warn')}</div>`,
   xtra:'',
-  vals(D){const w=warnKind(D),bigs=S.ships.some(s=>s.team===1&&!s.dead&&s.r>=17);return{eye:`WAVE ${D.wave}/${D.waves}`,title:D.wname.toUpperCase(),sub:D.left===0?'all stripped.':D.left===1?'1 left. finish it.':`${D.left} left. ${bigs?'fat ones.':'strip em.'}`,
+  vals(D){const w=warnKind(D),bigs=S.ships.some(s=>s.team>0&&!s.dead&&s.r>=17);return{eye:`WAVE ${D.wave}/${D.waves}`,title:D.wname.toUpperCase(),sub:D.left===0?'all stripped.':D.left===1?'1 left. finish it.':`${D.left} left. ${bigs?'fat ones.':'strip em.'}`,
    left:D.left===1?'1 HULL':`${D.left} HULLS`,scrap:D.scrap,hp:Math.round(D.hp*100)+'%',fa:D.fa?'ON':'OFF',spd:D.spd,motto:D.flip?D.flip.toLowerCase()+'!!':D.spd>380?'dont redline it this time':'steady. steady.',
    rail:D.ready?'READY':'WAIT','rail.c':D.ready?'':'hostile',ammo:`${D.ammo}/${D.mag}`,pdc:D.pdc==='Aggressive'?'AGGRO':'DEF',lock:D.lock?D.lock.toUpperCase().replace(/ SHIP$/,'').split(' ').pop():'--',
    warn:w==='msl'?`INCOMING!! ${plural(D.inc,'missile')}`:w==='out'?'TOO FAR OUT. TURN BACK':w==='crit'?'HULL GOING. FIX IT':''}}}
@@ -104,7 +104,7 @@ function applySkin(fid){if(!SKINS[fid])fid='kronos';HUDK=fid;const sk=SKINS[fid]
 function hudScale(){const k=T.on?clamp(min(W/1280,H/720)*1.25,.5,.85):clamp(min(W/1280,H/720),.6,1.25);$('hud').style.setProperty('--k',k.toFixed(3));radarC=null}
 function radarGeom(){if(T.on){const rr=40;return{rr,cx:W-rr-16,cy:118}}radarT--;if(!radarC||radarT<=0){radarT=30;const r=$('p-hull').getBoundingClientRect(),rr=min(64,W*.09);radarC={rr,cx:r.left+rr,cy:max(rr+12,r.top-rr-20)}}return radarC}
 function hudData(){const P=S.player,w=WAVES[S.wave],ef=FACTIONS[S.wfac],rg=RAIL[S.load.rail],m=MSL[S.load.msl],rail=1-clamp(S.railCd/rg.cd,0,1);let left=0,tracks=0;
- for(const s of S.ships)if(s.team===1&&!s.dead){left++;if(seen(s))tracks++}let inc=0;for(const m2 of S.missiles)if(m2.team===1&&!m2.dead){tracks++;if(hypot(m2.x-P.x,m2.z-P.z)<700)inc++}
+ for(const s of S.ships)if(s.team>0&&!s.dead){left++;if(seen(s))tracks++}let inc=0;for(const m2 of S.missiles)if(m2.team>0&&!m2.dead){tracks++;if(hypot(m2.x-P.x,m2.z-P.z)<700)inc++}
  const spd=Math.round(hypot(P.vx,P.vz)),tot=max(1,S.waveTotal||1);
  return{wave:S.wave+1,waves:WAVES.length,boss:!!w.boss,wname:w.boss?'BUZZSAW':w.name,enemy:ef?ef.name:'BUZZSAW',left,tracks,kills:S.kills,scrap:S.scrap,earned:S.earned||0,lastBounty:S.lastBounty||0,hp:max(0,P.hp)/P.maxHp,spd,fa:S.fa,
   flip:S.fb?{cut:'Engines cut',flip:'Flipping',burn:'Hard burn'}[S.fb.ph]:'',rail,ready:rail>=1,railName:rg.name,ammo:S.ammo,mag:m.mag,mslName:m.name,lock:S.lock&&!S.lock.dead?S.lock.c.name:'',pdc:S.load.pdc==='aggressive'?'Aggressive':'Defensive',
