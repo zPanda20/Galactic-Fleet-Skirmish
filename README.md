@@ -1,4 +1,4 @@
-# Galactic Fleet Skirmish (Fleet alpha 2.3)
+# Galactic Fleet Skirmish (Fleet alpha 2.4)
 
 An Expanse-style space fleet combat game in the browser, built with Three.js r128 (loaded from jsDelivr).
 
@@ -16,6 +16,7 @@ Open `index.html` through any static host (GitHub Pages works as is). There's no
 | `js/core.js` | Helpers, renderer, starfield, moon |
 | `js/data.js` | Ship models, factions, ship classes, weapons, skirmish waves |
 | `js/designs.js` | Per-faction ship designs for every class and the player flagship |
+| `js/sound.js` | Modern-retro sound engine: layered synth sounds with a voice per faction (no audio files) |
 | `js/fx.js` | Particles, beams, wreckage, debris belt, sound |
 | `js/arena.js` | Per-world battle arenas: planet/moon size, look, sky body and debris field |
 | `js/battle.js` | Ships, physics, weapons, AI, BUZZSAW, waves, input, camera, overlay |

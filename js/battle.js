@@ -35,7 +35,7 @@ function toothDmg(s,t,d){t.hp-=d;impact(t.x,t.z,PC.red,.8);if(t.hp<=0)breakTooth
 
 function damage(s,d,x,z){if(s.dead)return;if(s===S.player&&S.god)return;s.hp-=d;s.flash=.1;impact(x===undefined?s.x:x,z===undefined?s.z:z,s.team?PC.fire:PC.cy,clamp(d/20,.3,1.5));
  if(s===S.player){S.shake=min(9,S.shake+d*.06);sfx.hit()}if(s.hp<=0)kill(s)}
-function kill(s){if(s.dead)return;s.dead=true;const big=s.r>=17;explode(s.x,s.z,s.r,s.team?PC.fire:PC.cy);if(s.kind==='saw')for(const t of s.teeth)if(!t.dead)breakTooth(s,t);breakApart(s);sfx.boom(big);
+function kill(s){if(s.dead)return;s.dead=true;const big=s.r>=17;explode(s.x,s.z,s.r,s.team?PC.fire:PC.cy);if(s.kind==='saw')for(const t of s.teeth)if(!t.dead)breakTooth(s,t);breakApart(s);sfx.boom(big,s);
  if(s.team>0&&s.lastT>0&&s.lastT!==s.team){if(S.lock===s)S.lock=null;toast(`${s.c.name} destroyed by a rival fleet`,1.6)}
  else if(s.team>0){if(s.r>=17)S.bigKills=(S.bigKills||0)+1;const bounty=s.c.scrap+(s.loot||0);S.scrap+=bounty;S.earned=(S.earned||0)+bounty;S.lastBounty=bounty;S.kills++;if(S.lock===s)S.lock=null;if(s.kind==='saw'){cine(s.x,s.z,3,.22,true,320);S.state='won';S.winT=3.4;for(let i=0;i<5;i++)ring(s.x+rnd(-60,60),s.z+rnd(-60,60),rnd(200,420),0xff6080,rnd(.6,1.4))}else if(s.c.big||s.kind==='destroyer'||s.kind==='arsenal')cine(s.x,s.z,1.15,.3,false,s.r*6+60)}
  else if(s.ally)allyLost(s);
@@ -79,7 +79,7 @@ function leadPt(s,T,spd){const d=hypot(T.x-s.x,T.z-s.z),t=d/spd;return[T.x+(T.vx
 function slug(x,z,a,spd,s,dmg,col,len,life,big){S.slugs.push({x,z,vx:sin(a)*spd+s.vx*.5,vz:cos(a)*spd+s.vz*.5,dmg,team:s.team,life:life||2,col,len:len||8,big,src:s})}
 function shoot(s,T,spd,dmg,spread,col){const p=leadPt(s,T,spd);const a=atan2(p[0]-s.x,p[1]-s.z)+rnd(-spread,spread);slug(s.x+sin(a)*(s.r+2),s.z+cos(a)*(s.r+2),a,spd,s,dmg,col,9,1.6);emit(s.x+sin(a)*(s.r+3),1,s.z+cos(a)*(s.r+3),0,0,0,.08,7,PC.fire)}
 function launchMissile(s,tgt,sp,side){side=side||(random()<.5?1:-1);const lx=cos(s.ang),lz=-sin(s.ang),a=s.ang+side*rnd(.9,1.6),v=rnd(70,130);
- S.missiles.push({x:s.x+lx*side*s.r*.6,z:s.z+lz*side*s.r*.6,vx:s.vx+sin(a)*v,vz:s.vz+cos(a)*v,ang:a,tgt,life:8,boost:.35,dead:false,...sp,team:s.team,mul:s.dmgMul||1});if(s===S.player)sfx.msl()}
+ S.missiles.push({x:s.x+lx*side*s.r*.6,z:s.z+lz*side*s.r*.6,vx:s.vx+sin(a)*v,vz:s.vz+cos(a)*v,ang:a,tgt,life:8,boost:.35,dead:false,...sp,team:s.team,mul:s.dmgMul||1});if(s===S.player)sfx.msl();else sfx.msl(s)}
 function pdcUpdate(s,dt,rate,range,spread,col,aggr,mounts){s.pdcT-=dt;if(s.pdcT>0)return;let best=null,bd=range;
  for(const m of S.missiles){if(m.team===s.team||m.dead)continue;const d=hypot(m.x-s.x,m.z-s.z);if(d<bd){bd=d;best=m}}
  if(!best&&aggr){bd=range*.75;for(const o of S.ships){if(o.team===s.team||o.dead||o.r>20)continue;const d=hypot(o.x-s.x,o.z-s.z)-o.r;if(d<bd){bd=d;best=o}}}
@@ -122,10 +122,10 @@ function updatePlayer(s,dt){const c=s.c,k=keys;let turn=(k.KeyA?1:0)-(k.KeyD?1:0
   else if(fb.ph==='flip'){S.engT=0;const u=clamp(fb.t/fb.dur,0,1),e=u*u*(3-2*u),na=fb.a0+fb.d*e;s.av=(na-s.ang)/dt;s.ang=na;
    const sg=Math.sign(fb.d)*(u<.5?1:-1);if(abs(fb.d)>.2&&random()<.8){rcs(s,19,-sg);rcs(s,-21,sg)}
    S.rcsT=(S.rcsT||0)-dt;if(S.rcsT<=0){S.rcsT=.09;noise(.08,3600,.07,2)}
-   if(u>=1){fb.ph='burn';fb.t=0;s.av=0;noise(.9,140,.5,.6,'lowpass')}}
+   if(u>=1){fb.ph='burn';fb.t=0;s.av=0;sfx.burn(1.3);S.rumT=1.1}}
   else{S.engT=2;thr=1;burnK=2.3;const vd=hypot(fb.vx,fb.vz)||1,along=(s.vx*fb.vx+s.vz*fb.vz)/vd;
    if(along>15){const ta=atan2(-s.vx,-s.vz);s.av=clamp(angDiff(s.ang,ta)*3,-1,1);s.ang+=s.av*dt}else s.av*=.8;
-   S.shake=min(3,S.shake+.12);S.rumT=(S.rumT||0)-dt;if(S.rumT<=0){S.rumT=.22;noise(.35,110,.28,.5,'lowpass')}
+   S.shake=min(3,S.shake+.12);S.rumT=(S.rumT||0)-dt;if(S.rumT<=0){S.rumT=1.1;sfx.burn(1.3)}
    if((!k.Space&&along<=4&&fb.t>.35)||fb.t>8)S.fb=null}}
  else{S.engT=thr>0?max(.45,thr):.12;const tav=turn*c.rot;s.av+=clamp(tav-s.av,-9*dt,9*dt);s.ang+=s.av*dt}
  S.flipping=!!S.fb;
@@ -165,14 +165,14 @@ function aiUpdate(s,dt){const P=aiTarget(s,dt),c=s.c;if((!P||P.dead)&&s.team>0){
   if(random()<.35){const fx=sin(s.ang),fz=cos(s.ang);emit(s.x-fx*s.r*1.1,0,s.z-fz*s.r*1.1,s.vx-fx*60,0,s.vz-fz*60,rnd(.15,.3),s.r*.35+2,PC.ember,.9)}}
  if(P&&!(s.order&&s.order.type==='withdraw'))weapons(s,dt,d,dx,dz);else for(const k in s.cd)s.cd[k]-=dt}
 function weapons(s,dt,d,dx,dz){const c=s.c,P=s.tgt,w=c.w||{},fr=s.team===0,GC=fr?PC.cy:PC.fire,MC=fr?[.5,.9,1]:PC.ember,RC=fr?[.6,.9,1]:PC.red;for(const k in s.cd)s.cd[k]-=dt;if(s.flee===1)return;
- if(w.md&&s.cd.md<=0&&d<820){s.cd.md=w.md.every;s.revealT=1.2;const p=leadPt(s,P,950),a=atan2(p[0]-s.x,p[1]-s.z)+rnd(-.03,.03);slug(s.x+sin(a)*(s.r+4),s.z+cos(a)*(s.r+4),a,950,s,w.md.dmg,PC.yel,24,1.6,true);emit(s.x+sin(a)*(s.r+6),1,s.z+cos(a)*(s.r+6),0,0,0,.15,26,PC.yel);s.vx-=sin(a)*12;s.vz-=cos(a)*12;if(near(s.x,s.z)>.2)tone(120,50,.3,'square',.08*near(s.x,s.z))}
+ if(w.md&&s.cd.md<=0&&d<820){s.cd.md=w.md.every;s.revealT=1.2;const p=leadPt(s,P,950),a=atan2(p[0]-s.x,p[1]-s.z)+rnd(-.03,.03);slug(s.x+sin(a)*(s.r+4),s.z+cos(a)*(s.r+4),a,950,s,w.md.dmg,PC.yel,24,1.6,true);sfx.shot(s,'rail');emit(s.x+sin(a)*(s.r+6),1,s.z+cos(a)*(s.r+6),0,0,0,.15,26,PC.yel);s.vx-=sin(a)*12;s.vz-=cos(a)*12;if(near(s.x,s.z)>.2)tone(120,50,.3,'square',.08*near(s.x,s.z))}
  if(w.ac){if(s.burst>0){s.bt-=dt;if(s.bt<=0){s.bt=.09;s.burst--;shoot(s,P,650,w.ac.dmg,.05,GC)}}else if(s.cd.ac<=0&&d<700){s.cd.ac=w.ac.every;s.burst=w.ac.n;s.revealT=1.2}}
  if(w.ms&&s.cd.ms<=0&&d<1300){s.cd.ms=w.ms.every;s.revealT=1.5;for(let i=0;i<w.ms.n;i++)S.launchQ.push({t:i*(c.swarm?.08:.15),s,tgt:P,side:i%2?1:-1,spec:{dmg:w.ms.dmg,spd:c.swarm?360:400,acc:620,turn:c.swarm?3.2:2.6,hp:1,col:MC,size:1}})}
- if(w.rail){if(s.charge>0){s.charge-=dt;const p=leadPt(s,P,1800);s.aimx=lerp(s.aimx,p[0],.2);s.aimz=lerp(s.aimz,p[1],.2);if(s.charge<=0){const a=atan2(s.aimx-s.x,s.aimz-s.z);slug(s.x+sin(a)*(s.r+6),s.z+cos(a)*(s.r+6),a,1800,s,w.rail.dmg,RC,46,1.4,true);emit(s.x+sin(a)*(s.r+8),1,s.z+cos(a)*(s.r+8),0,0,0,.18,40,PC.white);s.vx-=sin(a)*18;s.vz-=cos(a)*18;if(near(s.x,s.z)>.2)tone(160,40,.4,'sawtooth',.12*near(s.x,s.z))}}
+ if(w.rail){if(s.charge>0){s.charge-=dt;const p=leadPt(s,P,1800);s.aimx=lerp(s.aimx,p[0],.2);s.aimz=lerp(s.aimz,p[1],.2);if(s.charge<=0){const a=atan2(s.aimx-s.x,s.aimz-s.z);slug(s.x+sin(a)*(s.r+6),s.z+cos(a)*(s.r+6),a,1800,s,w.rail.dmg,RC,46,1.4,true);emit(s.x+sin(a)*(s.r+8),1,s.z+cos(a)*(s.r+8),0,0,0,.18,40,PC.white);s.vx-=sin(a)*18;s.vz-=cos(a)*18;sfx.shot(s,'rail')}}
   else if(s.cd.rail<=0&&d<1100){s.revealT=2;s.charge=1;s.cd.rail=w.rail.every;s.aimx=P.x;s.aimz=P.z}}
  if(w.broad&&s.cd.broad<=0&&d<760){const fx=sin(s.ang),fz=cos(s.ang),cr=(fz*dx-fx*dz)/d;if(abs(cr)>.75){s.cd.broad=w.broad.every;const side=cr>0?1:-1,lx=cos(s.ang)*side,lz=-sin(s.ang)*side;
   for(let i=0;i<w.broad.n;i++){const off=(i/(w.broad.n-1)-.5)*30,ox=s.x+fx*off+lx*10,oz=s.z+fz*off+lz*10;const p=leadPt(s,P,900);const a=atan2(p[0]-ox,p[1]-oz)+rnd(-.035,.035);S.slugs.push({x:ox,z:oz,vx:sin(a)*900+s.vx*.5,vz:cos(a)*900+s.vz*.5,dmg:w.broad.dmg,team:s.team,life:1.6,col:GC,len:16,big:true,src:s});emit(ox,1,oz,lx*60,0,lz*60,.2,16,PC.yel,.85)}
-  if(near(s.x,s.z)>.2)noise(.5,400,.4*near(s.x,s.z),.8,'lowpass')}}}
+  sfx.shot(s,'pdc')}}}
 
 /* ---------- BUZZSAW ---------- */
 function updSaw(s,dt){const P=S.player;s.spin+=dt*(1.5+s.phase*.6);s.m.core.rotation.y+=dt*.5;s.m.core.rotation.x+=dt*.3;s.m.inner.rotation.y-=dt*2;s.m.inner.rotation.z+=dt*1.3;

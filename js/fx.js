@@ -46,9 +46,16 @@ updDebris(0);
 
 /* ---------- audio ---------- */
 let AC=null,MG=null,NB=null,muted=false,lastPdc=0;
-function audioInit(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.3;MG.connect(AC.destination);const n=AC.sampleRate*1.5|0;NB=AC.createBuffer(1,n,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<n;i++)d[i]=random()*2-1}catch(e){AC=null}}
+function audioInit(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.3;MG.connect(AC.destination);const n=AC.sampleRate*1.5|0;NB=AC.createBuffer(1,n,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<n;i++)d[i]=random()*2-1;SND.attach(AC,MG,{muted:()=>muted,gain:1.1})}catch(e){AC=null}}
 function noise(dur,f,g,q,type){if(!AC||muted)return;const t=AC.currentTime,s=AC.createBufferSource();s.buffer=NB;const fl=AC.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.value=f;fl.Q.value=q||1;const gn=AC.createGain();gn.gain.setValueAtTime(g,t);gn.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl).connect(gn).connect(MG);s.start(t,random()*.4);s.stop(t+dur+.05)}
 function tone(f1,f2,dur,type,g){if(!AC||muted)return;const t=AC.currentTime,o=AC.createOscillator(),gn=AC.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(max(20,f2),t+dur);gn.gain.setValueAtTime(g,t);gn.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(gn).connect(MG);o.start(t);o.stop(t+dur+.05)}
-const sfx={rail(){tone(220,38,.55,'sawtooth',.3);noise(.4,1400,.5,.7)},boom(b){noise(b?1.6:.7,b?90:260,b?1:.6,.6,'lowpass');if(b)tone(70,30,1.2,'sine',.5)},msl(){noise(.35,3000,.1,1.2)},
- pdc(){const t=performance.now();if(t-lastPdc<60)return;lastPdc=t;noise(.04,5200,.05,2)},hit(){tone(260,80,.14,'square',.1)},lock(){tone(880,1320,.08,'square',.05)},warn(){tone(700,500,.16,'triangle',.06)}};
+/* game sounds in the modern-retro set: your own ship speaks in your faction's voice, others in theirs, quieter and
+   panned with distance (see sound.js) */
+const myVoice=()=>S.pfac||'kronos';
+function voiceOf(s){return s&&s.fac?s.fac:s&&(s.team===0||s===S.player)?myVoice():'kronos'}
+function where(x,z){const P=S.player;if(!P||x===undefined)return{};const d=hypot(x-P.x,z-P.z);let pan=0;try{const v=new THREE.Vector3(x,0,z).project(cam);pan=clamp(v.x,-1,1)*.85}catch(e){}return{gain:clamp(1.12-d/1500,.1,1),pan}}
+const sfx={rail(){SND.play('rail',myVoice())},boom(b,s){const k=!s?(b?'boom2':'boom1'):s.kind==='cruiser'||s.kind==='saw'||s===S.player?'boom3':s.kind==='destroyer'||s.kind==='arsenal'?'boom2':'boom1';SND.play(k,voiceOf(s),s?where(s.x,s.z):{})},
+ msl(s){SND.play('msl',s?voiceOf(s):myVoice(),{...(s&&s!==S.player?where(s.x,s.z):{}),gap:.4})},pdc(){SND.play('pdc',myVoice(),{n:3,gap:.1,gain:.55})},
+ hit(){SND.play('hit',myVoice(),{gap:.09,gain:.8})},lock(){SND.play('lock',myVoice())},warn(){SND.play('warn',myVoice(),{gain:.7})},
+ shot(s,k){const w=where(s.x,s.z);if(w.gain>.15)SND.play(k,voiceOf(s),{...w,gain:w.gain*.75,gap:.12})},burn(d){SND.play('burn',myVoice(),{dur:d||1.2,gain:.8})}};
 
