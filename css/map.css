@@ -32,8 +32,38 @@ body.yard #yard-ui{display:block}
 #y-facs button{min-height:38px;padding:4px 14px;font-size:14px;background:transparent;border:1px solid rgba(255,255,255,.2)}
 #y-facs button.on{border-color:currentColor;background:rgba(255,255,255,.08)}
 
-.m-legend{font-size:12px;line-height:1.9}.m-legend .lg{display:inline-block;width:22px;height:0;border-top:2px solid rgba(255,255,255,.5);vertical-align:middle;margin:0 3px 0 6px}
-.m-legend .l2{border-top:2px dotted rgba(255,255,255,.45)}.m-legend .l3{border-top:2px dashed rgba(255,176,32,.9)}.m-legend .l4{border-top:2px dotted rgba(120,220,255,.6)}
 #m-svg{background:radial-gradient(ellipse at 50% 50%,rgba(255,150,60,.07),transparent 40%),rgba(2,5,12,.6)}
 .m-3way{font:700 9px/1 'Chakra Petch',system-ui;fill:#ffb020;letter-spacing:.06em;paint-order:stroke;stroke:#05070c;stroke-width:3px}
 .m-intent{pointer-events:none}
+
+/* readable war map (1.1) */
+.mapbox{position:relative}
+.mapscroll{overflow-x:auto;overscroll-behavior-x:contain}
+@media (max-width:1000px){.mapwrap{grid-template-columns:1fr}}
+@media (max-width:760px){#m-svg{width:760px;max-width:none}}
+.m-helpbtn{position:absolute;top:8px;right:8px;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;font-size:17px;font-weight:700}
+.m-help{position:absolute;left:12px;top:12px;max-width:min(430px,calc(100% - 64px));background:rgba(4,9,18,.94);border:1px solid rgba(255,255,255,.22);padding:14px 16px;font-size:14px;line-height:1.45}
+.m-help[hidden]{display:none}
+.m-help h3{margin:0 0 8px;font-size:17px;color:var(--ink)}
+.m-help ul{margin:0 0 12px;padding-left:18px}.m-help li{margin:0 0 6px}
+@media (max-height:500px),(max-width:600px){.m-help{font-size:12.5px;padding:10px 12px;top:6px;left:6px}.m-help li{margin-bottom:3px}}
+.m-lbl.mine{fill:#fff;font-weight:700}.m-lbl.sel{fill:#fff}
+.m-zone{font:600 10px 'Chakra Petch',system-ui,sans-serif;fill:rgba(170,190,215,.55);letter-spacing:2.5px;pointer-events:none}
+#m-moves{margin:0 0 12px}
+#m-moves h3{margin:0 0 4px;font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+.m-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.card .mapside .m-chips button{color:var(--ink);min-height:34px;padding:3px 10px;font-size:13.5px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.22);display:inline-flex;align-items:center;gap:6px}
+.card .mapside .m-chips button i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.card .mapside .m-chips.thr button{border-color:rgba(255,74,74,.7)}
+.card .mapside .m-chips button.on{background:rgba(255,255,255,.14);border-color:#fff}
+.m-legend{font-size:12.5px;line-height:1.5;color:#c8d4e2}.m-legend h3{margin:14px 0 6px}
+.m-legend .note{margin-left:5px}
+.m-legend>div{margin:3px 0;display:flex;align-items:center;flex-wrap:wrap;gap:2px 0}
+.m-legend .lg{display:inline-block;width:22px;height:0;border-top:2px solid rgba(255,255,255,.6);margin:0 6px 0 0}
+.m-legend .lg+.lg,.m-legend span+.lg{margin-left:12px}
+.m-legend .l2{border-top:2px dotted rgba(255,255,255,.5);margin-left:12px}.m-legend .l3{border-top:2px dashed rgba(255,176,32,.95)}.m-legend .l4{border-top:2px dotted rgba(120,220,255,.75);margin-left:12px}
+.m-legend .l5{border-top:3px solid #FF4A4A;position:relative}.m-legend .l5:after{content:'';position:absolute;right:-5px;top:-6px;border:5px solid transparent;border-left:7px solid #FF4A4A}
+.k-ring{display:inline-block;width:14px;height:14px;border-radius:50%;margin:0 8px 0 4px;flex:none}
+.k-you{border:3px solid var(--acc);background:rgba(255,255,255,.1)}
+.k-tgt{border:2px dashed rgba(255,255,255,.8)}
+.k-thr{border:2px solid #FF4A4A;background:rgba(255,74,74,.2)}

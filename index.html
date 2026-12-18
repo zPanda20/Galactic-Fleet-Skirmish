@@ -86,8 +86,22 @@
 <div class="scr" id="s-map"><div class="card mapcard">
   <div class="maphead"><div><h2 id="m-title">War map</h2><div class="note" id="m-sub"></div><div class="note" id="m-rank" style="color:var(--acc)"></div></div>
    <div class="row"><span class="note" id="m-hull"></span><button class="ghost" id="m-refit">Refit</button><button class="ghost" id="m-wait">Stand down a turn</button><button class="ghost" id="m-menu">Menu</button></div></div>
-  <div class="mapwrap"><svg id="m-svg" viewBox="0 0 1000 600" role="group" aria-label="Solar system war map"></svg>
-   <div class="mapside"><div id="m-info"></div><p class="note m-legend"><span class="lg l1"></span> lane <span class="lg l2"></span> long haul <span class="lg l3"></span> closes next turn <span class="lg l4"></span> opens next turn</p><h3>Fronts</h3><div id="m-standing"></div><h3>Last turn</h3><ul id="m-news"></ul></div></div>
+  <div class="mapwrap"><div class="mapbox"><div class="mapscroll" id="m-scroll"><svg id="m-svg" viewBox="0 0 1000 640" role="group" aria-label="Solar system war map"></svg></div>
+   <button class="ghost m-helpbtn" id="m-helpbtn" aria-label="How to read the war map">?</button>
+   <div class="m-help" id="m-help" hidden><h3>Reading the war map</h3><ul>
+    <li><b>Ring colour shows who holds a world.</b> Yours are <b id="mh-you">ringed</b>. The little squares under a world are its garrison.</li>
+    <li><b>Lines are travel lanes.</b> You can attack any world joined by a lane to one of yours. Those have a turning dashed circle.</li>
+    <li><b>Everything orbits.</b> Each turn the planets move round the Sun (the small arrows show which way), so lanes open and close. Amber dashes close next turn, blue dots open next turn.</li>
+    <li><b>Coloured arrows are strikes</b> planned for this turn. A red <b class="m-warn">!</b> means one of your worlds is about to be hit: defend it, or its garrison fights alone.</li>
+    <li><b>Tap a world</b> to see your options. A battle, or standing down, ends the turn.</li></ul>
+    <button id="m-helpok">Got it</button></div></div>
+   <div class="mapside"><div id="m-moves"></div><div id="m-info"></div><div class="m-legend"><h3>Key</h3>
+     <div><i class="k-ring k-you"></i> Your world <span class="note">(squares = garrison)</span></div>
+     <div><i class="k-ring k-tgt"></i> You can attack it</div>
+     <div><i class="k-ring k-thr"></i> Under threat this turn</div>
+     <div><i class="lg l1"></i> Lane <i class="lg l2"></i> Long haul</div>
+     <div><i class="lg l3"></i> Closes next turn <i class="lg l4"></i> Opens next turn</div>
+     <div><i class="lg l5"></i> Strike planned for this turn</div></div><h3>Fronts</h3><div id="m-standing"></div><h3>Last turn</h3><ul id="m-news"></ul></div></div>
 </div></div>
 
 <div class="scr" id="s-result"><div class="card">

@@ -1,4 +1,4 @@
-# Galactic Fleet Skirmish (Fleet alpha 1.0)
+# Galactic Fleet Skirmish (Fleet alpha 1.1)
 
 An Expanse-style space fleet combat game in the browser, built with Three.js r128 (loaded from jsDelivr).
 

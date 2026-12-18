@@ -3,52 +3,108 @@
 const SVGNS='http://www.w3.org/2000/svg';
 function sv(tag,attrs,parent){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
 function txt(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
-const MAPC={x:500,y:300},SQ=.55;
-const toMap=([x,y])=>[MAPC.x+x,MAPC.y+y*SQ];
+/* The map is a schematic of the real orbits: every planet keeps its true angle round the Sun, so you can watch it
+   move turn by turn, but the orbit sizes are evened out, each planet's moons sit in a neat ring round it, and
+   crowded systems are nudged apart along their orbits so nothing overlaps. Lanes still come from the true orbits. */
+const MAPC={x:500,y:320},SQ=.6;
+const DR={mercury:62,venus:100,earth:142,mars:190,vesta:240,ceres:240,pallas:240,jupiter:316,saturn:396,uranus:446,neptune:484};
+const SYS_R={earth:34,mars:34,jupiter:52,saturn:44,uranus:24,neptune:24};
+const worldR=id=>5+(ARENAS[id]?ARENAS[id].r:120)/36;
+const LAYOUT={};
+function mapLayout(turn){if(LAYOUT[turn])return LAYOUT[turn];const B=[];
+ for(const k in ORB){const o=ORB[k],moons=Object.keys(MOONS).filter(m=>MOONS[m].p===k&&MOONS[m].trojan===undefined).sort((p,q)=>MOONS[p].r-MOONS[q].r);
+  B.push({k,th:o.a+o.w*(turn-1),dr:DR[k],r:(moons.length?SYS_R[k]+worldR(moons[0]):max(o.gas?o.s:0,NODES[k]?worldR(k):0))+12,moons})}
+ B.push({k:'l5',th:ORB.earth.a+ORB.earth.w*(turn-1)+MOONS.l5.trojan,dr:DR.earth,r:worldR('l5')+12,moons:[]});
+ const P=b=>[MAPC.x+b.dr*cos(b.th),MAPC.y+b.dr*sin(b.th)*SQ];
+ for(let it=0;it<120;it++){let moved=false;
+  for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j],[ax,ay]=P(a),[bx,by]=P(b),d=hypot(ax-bx,ay-by),need=a.r+b.r;if(d>=need)continue;moved=true;
+   const push=(x,o,st)=>{const t0=x.th;let best=t0,bd=-1;for(const sg of[-1,1]){x.th=t0+sg*st;const[px,py]=P(x),[qx,qy]=P(o),dd=hypot(px-qx,py-qy);if(dd>bd){bd=dd;best=x.th}}x.th=best};
+   const st=(need-d)*.35+.5;push(a,b,st/a.dr);push(b,a,st/b.dr)}
+  if(!moved)break}
+ const pos={},sys={};
+ for(const b of B){const[x,y]=P(b);sys[b.k]={x,y,th:b.th,r:b.r,dr:b.dr,moons:b.moons};if(NODES[b.k])pos[b.k]=[x,y];
+  if(b.moons.length){const M0=MOONS[b.moons[0]],rot=M0.a+M0.w*(turn-1);b.moons.forEach((m,i)=>{const a=rot+i*TAU/b.moons.length;pos[m]=[x+SYS_R[b.k]*cos(a),y+SYS_R[b.k]*sin(a)]})}}
+ return LAYOUT[turn]={pos,sys}}
+
 function openMap(){const c=CAMP;if(!c)return;S.state='title';if(c.sel&&!NODES[c.sel])c.sel=null;
  if(!c.sel){c.sel=threatList(c)[0]?.node||Object.keys(NODES).find(id=>canAttack(c,id))||null}
- drawMap();drawSide();show('s-map');$('s-map').scrollTop=0}
-const worldR=id=>4+(ARENAS[id]?ARENAS[id].r:120)/28;
-function drawMap(){const c=CAMP,svg=$('m-svg');svg.textContent='';const T0=c.turn,now=lanesAt(T0),next=lanesAt(T0+1);
+ drawMap();drawSide();show('s-map');$('s-map').scrollTop=0;
+ {const sc=$('m-scroll'),p=c.sel&&mapLayout(c.turn).pos[c.sel];if(sc.scrollWidth>sc.clientWidth+4&&p)sc.scrollLeft=p[0]/1000*sc.scrollWidth-sc.clientWidth/2}
+ let seenHelp=null;try{seenHelp=localStorage.getItem(HELP_KEY)}catch(e){}if(!seenHelp)mapHelp(true);else mapHelp(false)}
+/* first-visit explainer; the ? button brings it back */
+const HELP_KEY='fleetMapHelp1';
+function mapHelp(on){const h=$('m-help');h.hidden=!on;if(on&&CAMP){const F=FACTIONS[CAMP.fac],y=$('mh-you');y.textContent=`ringed in ${F.adj} colours`;y.style.color=F.css}}
+$('m-helpbtn').onclick=()=>mapHelp($('m-help').hidden);
+$('m-helpok').onclick=()=>{mapHelp(false);try{localStorage.setItem(HELP_KEY,'1')}catch(e){}};
+function drawMap(){const c=CAMP,svg=$('m-svg');svg.textContent='';const T0=c.turn,now=lanesAt(T0),next=lanesAt(T0+1),L=mapLayout(T0),at=id=>L.pos[id];
  const defs=sv('defs',{},svg),gr=sv('radialGradient',{id:'sunG'},defs);sv('stop',{offset:'0','stop-color':'#fff4d0'},gr);sv('stop',{offset:'.3','stop-color':'#ffb44a','stop-opacity':'.85'},gr);sv('stop',{offset:'1','stop-color':'#ff7a20','stop-opacity':'0'},gr);
  const grad=(id,c1,c2)=>{const g=sv('radialGradient',{id,cx:'.35',cy:'.35'},defs);sv('stop',{offset:'0','stop-color':c1},g);sv('stop',{offset:'1','stop-color':c2},g);return`url(#${id})`};
- sv('circle',{cx:MAPC.x,cy:MAPC.y,r:70,fill:'url(#sunG)'},svg);sv('circle',{cx:MAPC.x,cy:MAPC.y,r:9,fill:'#fff6d8'},svg);
- for(const k in ORB){const o=ORB[k];sv('ellipse',{cx:MAPC.x,cy:MAPC.y,rx:o.r,ry:o.r*SQ,fill:'none',stroke:k==='ceres'||k==='vesta'||k==='pallas'?'rgba(180,160,120,.12)':'rgba(140,170,210,.13)','stroke-width':1,'stroke-dasharray':k==='ceres'||k==='vesta'||k==='pallas'?'2 4':''},svg)}
- for(const k of['jupiter','saturn','uranus','neptune','earth','mars']){const[px,py]=toMap(bodyPos(k,T0));for(const m in MOONS){const M=MOONS[m];if(M.p!==k||M.trojan!==undefined)continue;sv('ellipse',{cx:px,cy:py,rx:M.r,ry:M.r*SQ,fill:'none',stroke:'rgba(140,170,210,.1)'},svg)}
-  const o=ORB[k];if(o.gas){if(o.ring)sv('ellipse',{cx:px,cy:py,rx:o.s*1.9,ry:o.s*.6,fill:'none',stroke:'rgba(232,216,168,.55)','stroke-width':3},svg);sv('circle',{cx:px,cy:py,r:o.s,fill:grad('g-'+k,o.col[0],o.col[1])},svg);
-   for(let i=-1;i<=1;i++)sv('line',{x1:px-o.s*.9,y1:py+i*o.s*.35,x2:px+o.s*.9,y2:py+i*o.s*.35,stroke:'rgba(0,0,0,.18)','stroke-width':2},svg);sv('text',{x:px,y:py+o.s+13,'text-anchor':'middle',class:'m-zone'},svg).textContent=k.toUpperCase()}}
- const front=new Set(Object.keys(NODES).filter(id=>canAttack(c,id)));
- const draw=(a,b,kind,st)=>{const[ax,ay]=toMap(bodyPos(a,T0)),[bx,by]=toMap(bodyPos(b,T0)),mine=c.owners[a]===c.fac||c.owners[b]===c.fac,hot=(c.owners[a]===c.fac&&front.has(b))||(c.owners[b]===c.fac&&front.has(a));
-  const at={x1:ax,y1:ay,x2:bx,y2:by,'stroke-width':hot?2.2:1.3,stroke:hot?'rgba(255,255,255,.55)':mine?'rgba(255,255,255,.28)':'rgba(255,255,255,.14)'};
-  if(kind==='long'){at['stroke-dasharray']='2 5'}if(st==='closing'){at.stroke=hot?'rgba(255,176,32,.9)':'rgba(255,176,32,.5)';at['stroke-dasharray']='7 4'}if(st==='opening'){at.stroke='rgba(120,220,255,.35)';at['stroke-dasharray']='1 5';at['stroke-width']=1.4}sv('line',at,svg)};
- for(const l of now.list)draw(l.a,l.b,l.kind,l.kind!=='local'&&!next.keyset.has([l.a,l.b].sort().join('|'))?'closing':'');
- for(const l of next.list)if(l.kind!=='local'&&!now.keyset.has([l.a,l.b].sort().join('|')))draw(l.a,l.b,l.kind,'opening');
- for(const t of c.intents){if(!NODES[t.node]||!NODES[t.from])continue;const[ax,ay]=toMap(bodyPos(t.from,T0)),[bx,by]=toMap(bodyPos(t.node,T0)),dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,Rb=worldR(t.node)+9,Ra=worldR(t.from)+4;
-  if(L<Ra+Rb+4)continue;const x1=ax+ux*Ra,y1=ay+uy*Ra,x2=bx-ux*Rb,y2=by-uy*Rb,col=FACTIONS[t.by].css,mine=t.by===c.fac;
-  sv('line',{x1,y1,x2,y2,stroke:col,'stroke-width':mine?1.6:2.4,'stroke-opacity':mine?.55:.9,'stroke-dasharray':mine?'3 3':'','stroke-linecap':'round',class:'m-intent'},svg);
-  sv('path',{d:`M${x2} ${y2} L${x2-ux*9-uy*5} ${y2-uy*9+ux*5} L${x2-ux*9+uy*5} ${y2-uy*9-ux*5}Z`,fill:col,'fill-opacity':mine?.55:.95},svg)}
- const placed=[];for(const k in ORB)if(ORB[k].gas){const[px,py]=toMap(bodyPos(k,T0));placed.push([px-30,py+ORB[k].s+3,px+30,py+ORB[k].s+15],[px-ORB[k].s*.7,py-ORB[k].s*.7,px+ORB[k].s*.7,py+ORB[k].s*.7])}
- for(const id in NODES){const n=NODES[id],o=c.owners[id],F=FACTIONS[o],A=ARENAS[id]||{},[x,y]=toMap(bodyPos(id,T0)),R=worldR(id),
-   g=sv('g',{class:'m-node'+(c.sel===id?' sel':''),tabindex:0,role:'button','aria-label':`${n.name}, held by the ${F.name}, garrison ${c.gar[id]}`,transform:`translate(${x.toFixed(1)} ${y.toFixed(1)})`},svg);
+ const sel=c.sel&&NODES[c.sel]?c.sel:null,mine=id=>c.owners[id]===c.fac,front=new Set(Object.keys(NODES).filter(id=>canAttack(c,id))),placed=[];
+ const L1=sv('g',{},svg),L2=sv('g',{},svg),L3=sv('g',{},svg),L4=sv('g',{},svg);
+ /* the Sun, orbits and the belt */
+ sv('circle',{cx:MAPC.x,cy:MAPC.y,r:58,fill:'url(#sunG)'},L1);sv('circle',{cx:MAPC.x,cy:MAPC.y,r:10,fill:'#fff6d8'},L1);sv('text',{x:MAPC.x,y:MAPC.y+26,'text-anchor':'middle',class:'m-zone'},L1).textContent='SUN';placed.push([MAPC.x-24,MAPC.y+14,MAPC.x+24,MAPC.y+30]);
+ const seen=new Set();for(const k in ORB){const r=DR[k];if(seen.has(r))continue;seen.add(r);const belt=k==='vesta'||k==='ceres'||k==='pallas';
+  sv('ellipse',{cx:MAPC.x,cy:MAPC.y,rx:r,ry:r*SQ,fill:'none',stroke:belt?'rgba(200,175,130,.08)':'rgba(140,170,210,.12)','stroke-width':belt?12:1},L1)}
+ {const bn=['vesta','ceres','pallas'].map(id=>L.sys[id].th);let best=-Math.PI/2,bd=-1;for(let a=-PI;a<PI;a+=PI/12){const d=min(...bn.map(t=>abs(Math.atan2(sin(a-t),cos(a-t)))));if(d>bd){bd=d;best=a}}
+  const x=MAPC.x+DR.ceres*cos(best),y=MAPC.y+DR.ceres*sin(best)*SQ+4;sv('text',{x,y,'text-anchor':'middle',class:'m-zone'},L1).textContent='ASTEROID BELT';placed.push([x-55,y-11,x+55,y+3])}
+ /* planet systems: a faint ring for the moons, the gas giant itself, its name, and which way it is moving */
+ for(const k in L.sys){const s=L.sys[k],o=ORB[k];if(!o)continue;
+  {const a=s.th+(s.r-4)/s.dr,ax=MAPC.x+s.dr*cos(a),ay=MAPC.y+s.dr*sin(a)*SQ,tx=-sin(a),ty=cos(a)*SQ,tl=hypot(tx,ty),ux=tx/tl,uy=ty/tl;
+   sv('path',{d:`M${ax-ux*4-uy*4} ${ay-uy*4+ux*4} L${ax+ux*3} ${ay+uy*3} L${ax-ux*4+uy*4} ${ay-uy*4-ux*4}`,fill:'none',stroke:'rgba(200,220,255,.45)','stroke-width':1.6,'stroke-linecap':'round','stroke-linejoin':'round'},L1)}
+  if(s.moons.length)sv('circle',{cx:s.x,cy:s.y,r:SYS_R[k],fill:'none',stroke:'rgba(150,180,220,.16)','stroke-dasharray':'2 3'},L1);
+  if(o.gas){if(o.ring)sv('ellipse',{cx:s.x,cy:s.y,rx:o.s*1.75,ry:o.s*.5,fill:'none',stroke:'rgba(232,216,168,.5)','stroke-width':2.5},L1);sv('circle',{cx:s.x,cy:s.y,r:o.s*.8,fill:grad('g-'+k,o.col[0],o.col[1])},L1);
+   for(let i=-1;i<=1;i++)sv('line',{x1:s.x-o.s*.7,y1:s.y+i*o.s*.28,x2:s.x+o.s*.7,y2:s.y+i*o.s*.28,stroke:'rgba(0,0,0,.18)','stroke-width':1.6},L1);
+   placed.push([s.x-o.s*.8,s.y-o.s*.8,s.x+o.s*.8,s.y+o.s*.8]);
+   const ly=s.y+SYS_R[k]+worldR(s.moons[0])+22,w=k.length*9;sv('text',{x:s.x,y:ly,'text-anchor':'middle',class:'m-zone'},L1).textContent=k.toUpperCase();placed.push([s.x-w/2,ly-11,s.x+w/2,ly+3])}}
+ /* lanes: bright where they touch your territory, faint elsewhere */
+ const key=(a,b)=>[a,b].sort().join('|');
+ const lane=(a,b,kind,st)=>{const[ax,ay]=at(a),[bx,by]=at(b),yours=mine(a)||mine(b),onSel=sel&&(a===sel||b===sel),usable=(mine(a)&&front.has(b))||(mine(b)&&front.has(a));
+  const o=onSel?.95:usable?.7:yours?.4:sel?.08:.15,A={x1:ax,y1:ay,x2:bx,y2:by,'stroke-width':onSel||usable?2.4:1.2,stroke:`rgba(255,255,255,${o})`};
+  if(kind==='long')A['stroke-dasharray']='2 5';
+  if(st==='closing'){A.stroke=`rgba(255,176,32,${max(o,.3)})`;A['stroke-dasharray']='7 4'}
+  if(st==='opening'){A.stroke=`rgba(120,220,255,${max(o*.8,.25)})`;A['stroke-dasharray']='1 5';A['stroke-width']=1.6;A['stroke-linecap']='round'}
+  sv('line',A,onSel||usable?L3:L2)};
+ for(const l of now.list)lane(l.a,l.b,l.kind,l.kind!=='local'&&!next.keyset.has(key(l.a,l.b))?'closing':'');
+ for(const l of next.list)if(l.kind!=='local'&&!now.keyset.has(key(l.a,l.b)))lane(l.a,l.b,l.kind,'opening');
+ /* planned strikes: full strength where they touch you, faint between other factions */
+ for(const t of c.intents){if(!NODES[t.node]||!NODES[t.from])continue;const[ax,ay]=at(t.from),[bx,by]=at(t.node),dx=bx-ax,dy=by-ay,Ln=hypot(dx,dy)||1,ux=dx/Ln,uy=dy/Ln,Rb=worldR(t.node)+10,Ra=worldR(t.from)+4;
+  if(Ln<Ra+Rb+4)continue;const x1=ax+ux*Ra,y1=ay+uy*Ra,x2=bx-ux*Rb,y2=by-uy*Rb,col=FACTIONS[t.by].css,me=t.by===c.fac,hot=mine(t.node)||front.has(t.node)||me||t.node===sel,op=hot?(me?.6:.95):.3;
+  sv('line',{x1,y1,x2,y2,stroke:col,'stroke-width':hot?2.6:1.4,'stroke-opacity':op,'stroke-dasharray':me?'4 3':'','stroke-linecap':'round',class:'m-intent'},L3);
+  sv('path',{d:`M${x2} ${y2} L${x2-ux*9-uy*5} ${y2-uy*9+ux*5} L${x2-ux*9+uy*5} ${y2-uy*9-ux*5}Z`,fill:col,'fill-opacity':op},L3)}
+ /* worlds */
+ for(const id in NODES){const n=NODES[id],o=c.owners[id],F=FACTIONS[o],A=ARENAS[id]||{},[x,y]=at(id),R=worldR(id),you=o===c.fac,
+   g=sv('g',{class:'m-node'+(sel===id?' sel':'')+(you?' mine':''),tabindex:0,role:'button','aria-label':`${n.name}, held by the ${you?'you':F.name}, garrison ${c.gar[id]}`+(threatOn(c,id)?', under threat':front.has(id)?', can attack':''),transform:`translate(${x.toFixed(1)} ${y.toFixed(1)})`},L4);
   sv('circle',{r:R+16,fill:'transparent'},g);
-  if(threatOn(c,id))sv('circle',{r:R+10,class:'m-threat'},g);else if(front.has(id))sv('circle',{r:R+7,class:'m-target'},g);
-  if(c.sel===id)sv('circle',{r:R+4.5,fill:'none',stroke:'#fff','stroke-width':2},g);
-  sv('circle',{r:R,fill:grad('b-'+id,(A.col||['#888'])[0],(A.col||['#888','#222'])[1]||'#222'),stroke:F.css,'stroke-width':o===c.fac?3.2:2.4},g);
+  sv('circle',{r:R+(you?8:6),fill:F.css,'fill-opacity':you?.28:.16},g);
+  if(threatOn(c,id))sv('circle',{r:R+11,class:'m-threat'},g);else if(front.has(id))sv('circle',{r:R+8,class:'m-target'},g);
+  if(sel===id)sv('circle',{r:R+5,fill:'none',stroke:'#fff','stroke-width':2},g);
+  sv('circle',{r:R,fill:grad('b-'+id,(A.col||['#888'])[0],(A.col||['#888','#222'])[1]||'#222'),stroke:F.css,'stroke-width':you?3.4:2.6},g);
   if(n.home)sv('path',{d:'M0 -5 L1.5 -1.5 L5 -1.3 L2.3 1 L3.2 4.7 L0 2.6 L-3.2 4.7 L-2.3 1 L-5 -1.3 L-1.5 -1.5Z',fill:'#fff',stroke:'#000','stroke-width':.6},g);
   if(n.ruin)sv('path',{d:'M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5',stroke:'#fff','stroke-width':1.6},g);
   for(let i=0;i<c.gar[id];i++)sv('rect',{x:-(c.gar[id]*5-1)/2+i*5,y:R+4,width:3.5,height:3.5,fill:F.css},g);
-  {const w=n.name.length*5.8+4,cand=[-R-6,R+19,-R-17,R+30];let ly=cand[0];for(const cy of cand){const box=[x-w/2,y+cy-10,x+w/2,y+cy+2];if(!placed.some(b=>b[0]<box[2]&&box[0]<b[2]&&b[1]<box[3]&&box[1]<b[3])){ly=cy;break}}placed.push([x-w/2,y+ly-10,x+w/2,y+ly+2]);const t=sv('text',{y:ly,'text-anchor':'middle',class:'m-lbl'},g);t.textContent=n.name}
+  placed.push([x-R-2,y-R-2,x+R+2,y+R+9]);
   if(threatOn(c,id)){const w=sv('text',{x:R+5,y:-R+3,class:'m-bang'},g);w.textContent='!'}
-  {const ns=new Set(strikersOn(c,id).filter(t=>t.by!==c.fac).map(t=>t.by)).size,k=1+ns+(c.owners[id]!==c.fac&&front.has(id)?1:0);if(ns&&k>=3){const w=sv('text',{x:R+6,y:R+3,class:'m-3way'},g);w.textContent=k+'-WAY'}}
-  const pick=()=>{c.sel=id;saveCampaign();drawMap();drawSide()};g.addEventListener('click',pick);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}})}}
+  {const ns=new Set(strikersOn(c,id).filter(t=>t.by!==c.fac).map(t=>t.by)).size,k=1+ns+(!you&&front.has(id)?1:0);if(ns&&k>=3){const w=sv('text',{x:R+6,y:R+3,class:'m-3way'},g);w.textContent=k+'-WAY'}}
+  const pick=()=>{c.sel=id;saveCampaign();drawMap();drawSide()};g.addEventListener('click',pick);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}})}
+ /* names last, placed where they do not cover anything */
+ const ids=Object.keys(NODES).sort((a,b)=>(b===sel)-(a===sel)||mine(b)-mine(a));
+ for(const id of ids){const n=NODES[id],[x,y]=at(id),R=worldR(id),w=n.name.length*6.2+4,cand=[[0,-R-7],[0,R+21],[R+6+w/2,4],[-R-6-w/2,4],[R+2+w/2,-R-4],[-R-2-w/2,-R-4],[R+2+w/2,R+14],[-R-2-w/2,R+14],[0,-R-19],[0,R+33]];let pk=cand[0],pc=1e9;
+  for(const[cx,cy]of cand){const b=[x+cx-w/2,y+cy-10,x+cx+w/2,y+cy+2];if(b[0]<2||b[2]>998||b[1]<2||b[3]>638)continue;let cost=0;for(const q of placed)cost+=max(0,min(b[2],q[2])-max(b[0],q[0]))*max(0,min(b[3],q[3])-max(b[1],q[1]));if(cost<pc-.5){pc=cost;pk=[cx,cy]}if(!cost)break}
+  placed.push([x+pk[0]-w/2,y+pk[1]-10,x+pk[0]+w/2,y+pk[1]+2]);const t=sv('text',{x:x+pk[0],y:y+pk[1],'text-anchor':'middle',class:'m-lbl'+(mine(id)?' mine':'')+(sel===id?' sel':'')},L4);t.textContent=n.name}}
 function laneNotes(c,id){const now=lanesAt(c.turn),next=lanesAt(c.turn+1),out=[];for(const l of now.list){if(l.a!==id&&l.b!==id)continue;const o=l.a===id?l.b:l.a,k=[l.a,l.b].sort().join('|');out.push(NODES[o].name+(l.kind!=='local'&&!next.keyset.has(k)?' (closes next turn)':l.kind==='long'?' (long haul)':''))}
  const op=[];for(const l of next.list){if(l.a!==id&&l.b!==id)continue;const k=[l.a,l.b].sort().join('|');if(!now.keyset.has(k))op.push(NODES[l.a===id?l.b:l.a].name)}
  return'Lanes: '+(out.join(', ')||'none')+(op.length?'. Opening next turn: '+op.join(', '):'')}
-function drawSide(){const c=CAMP,me=FACTIONS[c.fac];
+function drawSide(){const c=CAMP,me=FACTIONS[c.fac];{const k=document.querySelector('.k-you');if(k)k.style.borderColor=me.css}
  $('m-title').textContent=c.over==='won'?'The war is won':c.over==='lost'?'The war is lost':`War map: turn ${c.turn}`;
  $('m-sub').textContent=`${me.name} holds ${held(c,c.fac)} of 20 worlds. Hold ${WIN_HOLD} to win the war.`;
  {const ri=rankOf(c),m=meritOf(c),nx=RANK_AT[ri+1];$('m-rank').textContent=`${rankName(c,ri)} \u00b7 merit ${m}`+(nx?` / ${nx}: next, ${rankName(c,ri+1)} unlocks ${RANK_UNLOCK[ri+1].toLowerCase()}`:' \u00b7 highest rank');$('m-rank').title=MERIT_WHY[c.fac]}
  $('m-hull').textContent=`Hull ${Math.ceil(c.hull)} / ${CLS.player.hp} \u00b7 Scrap ${c.scrap}`+(squadCap(c)?` \u00b7 Squadron ${fleetOf(c).length} / ${squadCap(c)}`:'');
+ {const mv=$('m-moves');mv.textContent='';if(!c.over){const thr=threatList(c),att=Object.keys(NODES).filter(i=>canAttack(c,i)&&!threatOn(c,i)).sort((a,b)=>c.gar[a]-c.gar[b]);
+  const chip=(i,col,label)=>{const b=document.createElement('button'),d=document.createElement('i');d.style.background=col;b.append(d,label);if(c.sel===i)b.className='on';b.onclick=()=>{c.sel=i;saveCampaign();drawMap();drawSide()};return b};
+  const row=(cls,list)=>{const d=document.createElement('div');d.className='m-chips '+cls;for(const b of list)d.append(b);return d};
+  if(thr.length)mv.append(txt('h3','Defend this turn'),row('thr',thr.map(t=>chip(t.node,FACTIONS[t.by].css,`${NODES[t.node].name} \u00b7 ${FACTIONS[t.by].adj} strike`))));
+  if(att.length)mv.append(txt('h3','You can attack'),row('',att.map(i=>chip(i,FACTIONS[c.owners[i]].css,`${NODES[i].name} \u00b7 garrison ${c.gar[i]}`))));
+  if(!thr.length&&!att.length)mv.append(txt('p','Nothing in reach this turn. Stand down and the orbits will open new lanes.','note'))}}
  const info=$('m-info');info.textContent='';const id=c.sel;
  if(c.over){info.append(txt('h3',c.over==='won'?'Victory':'Defeat'),txt('p',c.over==='won'?`The ${me.name} controls the system after ${c.turn-1} turns, ${c.won} battles won and ${c.kills} kills.`:`The ${me.name} has been driven from the system.`,'note'));
   const b=txt('button','Start a new campaign');b.onclick=()=>{newCampaign(S.pfac);openMap()};info.append(b)}
@@ -64,7 +120,7 @@ function drawSide(){const c=CAMP,me=FACTIONS[c.fac];
   if(t){const p=txt('p','','m-warn');const tb=txt('b',FACTIONS[t.by].name);p.append(tb,` fleets are massing to strike from ${NODES[t.from].name}. Defend it this turn, or its garrison fights alone.`);info.append(p,txt('p','Expected: '+planIntel(battlePlan(id,t.by,t.g,true)),'note'));
    const b=txt('button',`Defend ${n.name}`);b.onclick=()=>startBattle(id,'defend');info.append(b)}
   else if(canAttack(c,id)){info.append(txt('p','Expected: '+planIntel(battlePlan(id,o,c.gar[id],false)),'note'));const b=txt('button',`Attack ${n.name}`);b.onclick=()=>startBattle(id,'attack');info.append(b)}
-  else info.append(txt('p',o===c.fac?'Pick a world next to your territory to attack, or a world marked ! to defend.':'Not next to your territory yet.','note'))}
+  else info.append(txt('p',o===c.fac?'One of your worlds. Pick a world with a dashed circle to attack it, or one marked ! to defend it.':'Out of reach: no lane joins it to one of your worlds this turn. Watch the blue dotted lanes for when one opens.','note'))}
  const st=$('m-standing');st.textContent='';const tot=Object.keys(NODES).length;
  for(const f of FAC_IDS.slice().sort((a,b)=>held(c,b)-held(c,a))){const n=held(c,f),r=document.createElement('div');r.className='m-row';const nm=txt('span',FACTIONS[f].name+(f===c.fac?' (you)':''));nm.style.color=FACTIONS[f].css;
   const bar=document.createElement('i');bar.style.width=(n/tot*100)+'%';bar.style.background=FACTIONS[f].css;const bw=document.createElement('span');bw.className='m-bar';bw.append(bar);r.append(nm,bw,txt('span',String(n)));st.append(r)}
