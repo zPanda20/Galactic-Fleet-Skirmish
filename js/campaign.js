@@ -111,7 +111,7 @@ const LEADERS={
  belt:[['ga_belt','Warlord','Mags "Rustmother" Kettering'],['adm_belt_1','Warlord','Rook Halloran'],['adm_belt_2','Warlord','"Saint" Dimitra Kos']]};
 const GEN_F=['Amara','Leila','Yuki','Nadia','Sofia','Ines','Hana','Freya','Lucia','Zara','Mira','Anouk','Signe','Wen','Esi','Rosa'],GEN_M=['Jonas','Tomasz','Rafael','Oren','Kwame','Arjun','Mateo','Idris','Dmitri','Emeka','Callum','Tariq','Paulo','Viktor'],GEN_FIRST=GEN_F.concat(GEN_M);
 // generic portrait bank: one letter per portrait file (gen_<kind>_<faction>_NN), F/M picks a matching first name, x = either
-const PORT_BANK={adm:{terran:'MMFF',ares:'FFFF',jovian:'FM',kronos:'MF',morningstar:'xF',belt:'FF'},cap:{}};
+const PORT_BANK={adm:{terran:'MMFF',ares:'FFFF',jovian:'FM',kronos:'MF',morningstar:'xF',belt:'FF'},cap:{ares:'xMF',belt:'FMFM',jovian:'FMMF'}};
 const portNo=n=>String(n).padStart(2,'0');
 function pickPort(c,f,kind){const b=(PORT_BANK[kind]||{})[f]||'';if(!b)return{img:`gen_${kind}_${f}_${portNo(1+Math.floor(random()*(kind==='cap'?10:6)))}`,sex:'x'};
  const used=new Array(b.length).fill(0),pre=`gen_${kind}_${f}_`;for(const k in c.chars){const ch=c.chars[k];if(ch.alive&&ch.img&&ch.img.startsWith(pre)){const i=+ch.img.slice(pre.length)-1;if(i>=0&&i<b.length)used[i]++}}
@@ -121,6 +121,8 @@ function portImg(ch){const m=/^gen_(adm|cap)_([a-z]+)_(\d+)$/.exec(ch.img||'');i
 const GEN_LAST=['Okafor','Lindgren','Haddad','Novak','Tanaka','Moreau','Castillo','Mensah','Ivanova','Brennan','Sato','Abara','Kowalski','Reyes','Ahmadi','Nkemelu','Delacroix','Petrov','Silva','Osei','Kaur','Varga','Holm','Mbatha','Quinn','Ferreira','Iqbal','Aalto','Duarte','Yoon'];
 const BELT_NICK=['Patch','Grin','Old Iron','Six','Ghost','Spanner','Lucky','Ash','Bones','Red'];
 const charName=ch=>`${ch.title} ${ch.name}`;
+// small fleets (3 ships or fewer) are led by a captain, once that faction has captain portraits
+const cmdKind=fl=>fl.ships.length<=3&&(PORT_BANK.cap[fl.f]||'').length?'cap':'adm';
 function genChar(c,f,kind){const id='g'+(c.nid++),R=()=>random(),P=pickPort(c,f,kind),FN=P.sex==='F'?GEN_F:P.sex==='M'?GEN_M:GEN_FIRST,fn=FN[Math.floor(R()*FN.length)],ln=GEN_LAST[Math.floor(R()*GEN_LAST.length)],
   nm=f==='belt'&&R()<.5?`"${BELT_NICK[Math.floor(R()*BELT_NICK.length)]}" ${ln}`:`${fn} ${ln}`,title=kind==='cap'?'Captain':(RANK_NAMES[f]||RANK_NAMES.jovian)[3];
  c.chars[id]={id,f,title,name:nm,img:P.img,alive:true};return id}
@@ -128,12 +130,12 @@ function initLeaders(c){if(c.chars)return;c.chars={};c.lead={};c.reserve={};
  for(const f in LEADERS){const L=LEADERS[f].map(([img,title,name])=>{c.chars[img]={id:img,f,title,name,img,alive:true,named:true};return img});c.lead[f]={ga:L[0],line:L.slice(1)};c.reserve[f]=[]}
  if(c.floor>=4){const g=c.chars[c.lead[c.fac].ga];g.player=true}
  for(const f of FAC_IDS){const fls=c.fleets.filter(x=>x.f===f&&!x.pl),ld=c.lead[f],pool=(c.chars[ld.ga].player?[]:[ld.ga]).concat(ld.line);
-  fls.forEach((fl,i)=>{fl.cmd=pool[i]||genChar(c,f,'adm')})}
+  fls.forEach((fl,i)=>{fl.cmd=pool[i]||genChar(c,f,cmdKind(fl))})}
  const pf=playerFleet(c);if(pf)pf.cmd=c.floor>=4?c.lead[c.fac].ga:null;
  for(const fl of c.fleets)markFlag(fl)}
 /* the commander rides in the fleet's biggest ship */
 function markFlag(fl){for(const s of fl.ships)delete s.flag;if(!fl.ships.length)return;let b=fl.ships[0];for(const s of fl.ships)if(POW[s.kind]>POW[b.kind])b=s;b.flag=true}
-function assignCmd(c,fl){if(fl.pl||fl.cmd&&c.chars[fl.cmd]&&c.chars[fl.cmd].alive)return;const r=c.reserve[fl.f]||[];let id=null;while(r.length&&!id){const x=r.shift();if(c.chars[x]&&c.chars[x].alive)id=x}fl.cmd=id||genChar(c,fl.f,'adm');markFlag(fl)}
+function assignCmd(c,fl){if(fl.pl||fl.cmd&&c.chars[fl.cmd]&&c.chars[fl.cmd].alive)return;const r=c.reserve[fl.f]||[];let id=null;while(r.length&&!id){const x=r.shift();if(c.chars[x]&&c.chars[x].alive)id=x}fl.cmd=id||genChar(c,fl.f,cmdKind(fl));markFlag(fl)}
 /* a commander falls: their fleet gets a new one, and a fallen Grand Admiral is succeeded by the next in line */
 function killChar(c,id,where,news){const ch=c.chars&&c.chars[id];if(!ch||!ch.alive||ch.player)return;ch.alive=false;ch.died=c.turn;const f=ch.f,ld=c.lead[f],F=FACTIONS[f];
  for(const fl of c.fleets)if(fl.cmd===id)fl.cmd=null;
