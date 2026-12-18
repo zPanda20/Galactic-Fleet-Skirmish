@@ -109,13 +109,21 @@ const LEADERS={
  kronos:[['ga_kronos','Executive Admiral','Cassius Vell'],['adm_kronos_1','Executive Admiral','Mireille Dufort'],['adm_kronos_2','Executive Admiral','Bastian Krell']],
  morningstar:[['ga_morningstar','The Morning Admiral','Seren Varnaud'],['adm_morningstar_1','Lantern Six','Ilan Voss'],['adm_morningstar_2','The Second Veil','Corin Ashe']],
  belt:[['ga_belt','Warlord','Mags "Rustmother" Kettering'],['adm_belt_1','Warlord','Rook Halloran'],['adm_belt_2','Warlord','"Saint" Dimitra Kos']]};
-const GEN_FIRST=['Amara','Jonas','Leila','Tomasz','Yuki','Rafael','Nadia','Oren','Sofia','Kwame','Ines','Arjun','Hana','Mateo','Freya','Idris','Lucia','Dmitri','Zara','Emeka','Mira','Callum','Anouk','Tariq','Signe','Paulo','Wen','Esi','Viktor','Rosa'];
+const GEN_F=['Amara','Leila','Yuki','Nadia','Sofia','Ines','Hana','Freya','Lucia','Zara','Mira','Anouk','Signe','Wen','Esi','Rosa'],GEN_M=['Jonas','Tomasz','Rafael','Oren','Kwame','Arjun','Mateo','Idris','Dmitri','Emeka','Callum','Tariq','Paulo','Viktor'],GEN_FIRST=GEN_F.concat(GEN_M);
+// generic portrait bank: one letter per portrait file (gen_<kind>_<faction>_NN), F/M picks a matching first name, x = either
+const PORT_BANK={adm:{terran:'MMFF',ares:'FFFF',jovian:'FM',kronos:'MF',morningstar:'xF',belt:'FF'},cap:{}};
+const portNo=n=>String(n).padStart(2,'0');
+function pickPort(c,f,kind){const b=(PORT_BANK[kind]||{})[f]||'';if(!b)return{img:`gen_${kind}_${f}_${portNo(1+Math.floor(random()*(kind==='cap'?10:6)))}`,sex:'x'};
+ const used=new Array(b.length).fill(0),pre=`gen_${kind}_${f}_`;for(const k in c.chars){const ch=c.chars[k];if(ch.alive&&ch.img&&ch.img.startsWith(pre)){const i=+ch.img.slice(pre.length)-1;if(i>=0&&i<b.length)used[i]++}}
+ const lo=Math.min(...used),opts=used.map((u,i)=>u===lo?i:-1).filter(i=>i>=0),i=opts[Math.floor(random()*opts.length)];return{img:pre+portNo(i+1),sex:b[i]}}
+// older saves may point at a number past the bank: wrap it onto a portrait that exists
+function portImg(ch){const m=/^gen_(adm|cap)_([a-z]+)_(\d+)$/.exec(ch.img||'');if(!m)return ch.img;const n=((PORT_BANK[m[1]]||{})[m[2]]||'').length;return n?`gen_${m[1]}_${m[2]}_${portNo((+m[3]-1)%n+1)}`:ch.img}
 const GEN_LAST=['Okafor','Lindgren','Haddad','Novak','Tanaka','Moreau','Castillo','Mensah','Ivanova','Brennan','Sato','Abara','Kowalski','Reyes','Ahmadi','Nkemelu','Delacroix','Petrov','Silva','Osei','Kaur','Varga','Holm','Mbatha','Quinn','Ferreira','Iqbal','Aalto','Duarte','Yoon'];
 const BELT_NICK=['Patch','Grin','Old Iron','Six','Ghost','Spanner','Lucky','Ash','Bones','Red'];
 const charName=ch=>`${ch.title} ${ch.name}`;
-function genChar(c,f,kind){const id='g'+(c.nid++),R=()=>random(),fn=GEN_FIRST[Math.floor(R()*GEN_FIRST.length)],ln=GEN_LAST[Math.floor(R()*GEN_LAST.length)],
+function genChar(c,f,kind){const id='g'+(c.nid++),R=()=>random(),P=pickPort(c,f,kind),FN=P.sex==='F'?GEN_F:P.sex==='M'?GEN_M:GEN_FIRST,fn=FN[Math.floor(R()*FN.length)],ln=GEN_LAST[Math.floor(R()*GEN_LAST.length)],
   nm=f==='belt'&&R()<.5?`"${BELT_NICK[Math.floor(R()*BELT_NICK.length)]}" ${ln}`:`${fn} ${ln}`,title=kind==='cap'?'Captain':(RANK_NAMES[f]||RANK_NAMES.jovian)[3];
- c.chars[id]={id,f,title,name:nm,img:`gen_${kind}_${f}_${String(1+Math.floor(R()*(kind==='cap'?10:6))).padStart(2,'0')}`,alive:true};return id}
+ c.chars[id]={id,f,title,name:nm,img:P.img,alive:true};return id}
 function initLeaders(c){if(c.chars)return;c.chars={};c.lead={};c.reserve={};
  for(const f in LEADERS){const L=LEADERS[f].map(([img,title,name])=>{c.chars[img]={id:img,f,title,name,img,alive:true,named:true};return img});c.lead[f]={ga:L[0],line:L.slice(1)};c.reserve[f]=[]}
  if(c.floor>=4){const g=c.chars[c.lead[c.fac].ga];g.player=true}
