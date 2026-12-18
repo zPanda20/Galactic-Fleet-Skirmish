@@ -111,7 +111,7 @@ const LEADERS={
  belt:[['ga_belt','Warlord','Mags "Rustmother" Kettering'],['adm_belt_1','Warlord','Rook Halloran'],['adm_belt_2','Warlord','"Saint" Dimitra Kos']]};
 const GEN_F=['Amara','Leila','Yuki','Nadia','Sofia','Ines','Hana','Freya','Lucia','Zara','Mira','Anouk','Signe','Wen','Esi','Rosa'],GEN_M=['Jonas','Tomasz','Rafael','Oren','Kwame','Arjun','Mateo','Idris','Dmitri','Emeka','Callum','Tariq','Paulo','Viktor'],GEN_FIRST=GEN_F.concat(GEN_M);
 // generic portrait bank: one letter per portrait file (gen_<kind>_<faction>_NN), F/M picks a matching first name, x = either
-const PORT_BANK={adm:{terran:'MMFF',ares:'FFFF',jovian:'FM',kronos:'MF',morningstar:'xF',belt:'FF'},cap:{ares:'xMF',belt:'FMFM',jovian:'FMMF'}};
+const PORT_BANK={adm:{terran:'MMFF',ares:'FFFF',jovian:'FM',kronos:'MF',morningstar:'xF',belt:'FF'},cap:{ares:'xMF',belt:'FMFM',jovian:'FMMF',kronos:'MMM',morningstar:'xMMF',terran:'MMM'}};
 const portNo=n=>String(n).padStart(2,'0');
 function pickPort(c,f,kind){const b=(PORT_BANK[kind]||{})[f]||'';if(!b)return{img:`gen_${kind}_${f}_${portNo(1+Math.floor(random()*(kind==='cap'?10:6)))}`,sex:'x'};
  const used=new Array(b.length).fill(0),pre=`gen_${kind}_${f}_`;for(const k in c.chars){const ch=c.chars[k];if(ch.alive&&ch.img&&ch.img.startsWith(pre)){const i=+ch.img.slice(pre.length)-1;if(i>=0&&i<b.length)used[i]++}}
