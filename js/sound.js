@@ -115,5 +115,5 @@ function retro(name,o,t){const tone=(f1,f2,d,ty,g)=>oscL(o,t,d,{type:ty,f0:f1,f1
  else if(name==='msl')nz(.35,3000,.1,1.2);else if(name==='pdc'){for(let i=0;i<6;i++)noiseL(o,t+i*.07,.04,{type:'bandpass',f0:5200,g:.05,q:2,a:.001})}
  else if(name==='hit')tone(260,80,.14,'square',.1);else if(name==='lock')tone(880,1320,.08,'square',.05);else if(name==='warn')tone(700,500,.16,'triangle',.06);
  else if(name==='burn')nz(.9,140,.5,.6,'lowpass')}
-return{V,LAYERS,K,attach,play,setStyle(s){style=s;busCache={}},getStyle:()=>style,set(k,x){K[k]=x;busCache={}},get ctx(){return AC}};
+return{V,LAYERS,K,attach,play,lead:(n,f)=>leadOf(n,V[f]||V.kronos),setStyle(s){style=s;busCache={}},getStyle:()=>style,set(k,x){K[k]=x;busCache={}},get ctx(){return AC}};
 })();

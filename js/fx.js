@@ -26,13 +26,14 @@ function updBeams(dt){for(let i=beams.length-1;i>=0;i--){const b=beams[i];b.t-=d
 const ringGeo=new THREE.RingGeometry(.86,1,64);ringGeo.rotateX(-PI/2);
 const rings=[];
 function ring(x,z,r,col,life){const m=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.position.set(x,1,z);scene.add(m);rings.push({m,t:life,life,r})}
-function updRings(dt){for(let i=rings.length-1;i>=0;i--){const g=rings[i];g.t-=dt;const f=1-max(0,g.t)/g.life;g.m.scale.setScalar(g.r*(.15+f*.85));g.m.material.opacity=(1-f)*.9;if(g.t<=0){scene.remove(g.m);g.m.material.dispose();rings.splice(i,1)}}}
+function updRings(dt){for(let i=rings.length-1;i>=0;i--){const g=rings[i];g.t-=dt;const f=1-max(0,g.t)/g.life;g.m.scale.setScalar(g.r*(.15+f*.85));g.m.material.opacity=(1-f)*(g.op||.9);if(g.t<=0){scene.remove(g.m);g.m.material.dispose();rings.splice(i,1)}}}
 const chunks=[];
 function detach(p,cx,cz,vx,vz,sp){scene.attach(p);const w=p.position;let dx=w.x-cx,dz=w.z-cz;const d=hypot(dx,dz)||1;if(d<.5){const a=rnd(0,TAU);dx=sin(a);dz=cos(a)}const s=rnd(.4,1)*sp;const em=p.children[1].material.clone();p.children[1].material=em;
  chunks.push({o:p,vx:vx*.85+dx/d*s+rnd(-20,20),vy:rnd(-22,22),vz:vz*.85+dz/d*s+rnd(-20,20),ax:rnd(-2.5,2.5),ay:rnd(-2.5,2.5),az:rnd(-2.5,2.5),t:rnd(7,11),life:0,em,fire:rnd(.8,1.8)})}
 function breakApart(s){s.m.g.updateMatrixWorld(true);const sp=s.r<12?150:s.r>30?70:110;for(const p of s.m.list)detach(p,s.x,s.z,s.vx,s.vz,sp);scene.remove(s.m.g)}
 function updChunks(dt){for(let i=chunks.length-1;i>=0;i--){const c=chunks[i],o=c.o;c.life+=dt;o.position.x+=c.vx*dt;o.position.y+=c.vy*dt;o.position.z+=c.vz*dt;o.rotation.x+=c.ax*dt;o.rotation.y+=c.ay*dt;o.rotation.z+=c.az*dt;const L=c.life;
  if(L<.2)c.em.color.setRGB(1,.95,.85);else if(L<c.fire){const f=(L-.2)/(c.fire-.2);c.em.color.setRGB(1,lerp(.8,.32,f),lerp(.6,.07,f))}else{const f=clamp((L-c.fire)/3,0,1);c.em.color.setRGB(lerp(1,.18,f),lerp(.32,.22,f),lerp(.07,.3,f))}
+ if(c.pops&&L>.25&&L<c.fire&&random()<dt*2.2){c.pops--;chunkPop(c)}
  if(L<c.fire&&random()<.45)emit(o.position.x,o.position.y,o.position.z,rnd(-12,12),rnd(-12,12),rnd(-12,12),rnd(.3,.7),rnd(4,8),PC.fire,.96);
  if(L>c.t-1.5){c.em.transparent=true;c.em.opacity=max(0,(c.t-L)/1.5)}
  if(L>=c.t){scene.remove(o);c.em.dispose();o.traverse(k=>{if(k.geometry)k.geometry.dispose()});chunks.splice(i,1)}}}
@@ -54,7 +55,7 @@ function tone(f1,f2,dur,type,g){if(!AC||muted)return;const t=AC.currentTime,o=AC
 const myVoice=()=>S.pfac||'kronos';
 function voiceOf(s){return s&&s.fac?s.fac:s&&(s.team===0||s===S.player)?myVoice():'kronos'}
 function where(x,z){const P=S.player;if(!P||x===undefined)return{};const d=hypot(x-P.x,z-P.z);let pan=0;try{const v=new THREE.Vector3(x,0,z).project(cam);pan=clamp(v.x,-1,1)*.85}catch(e){}return{gain:clamp(1.12-d/1500,.1,1),pan}}
-const sfx={rail(){SND.play('rail',myVoice())},boom(b,s){const k=!s?(b?'boom2':'boom1'):s.kind==='cruiser'||s.kind==='saw'||s===S.player?'boom3':s.kind==='destroyer'||s.kind==='arsenal'?'boom2':'boom1';SND.play(k,voiceOf(s),s?where(s.x,s.z):{})},
+const sfx={rail(){SND.play('rail',myVoice())},boom(b,s,delay){const k=!s?(b?'boom2':'boom1'):s.kind==='cruiser'||s.kind==='saw'||s===S.player?'boom3':s.kind==='destroyer'||s.kind==='arsenal'?'boom2':'boom1';SND.play(k,voiceOf(s),{...(s?where(s.x,s.z):{}),delay:delay||0})},
  msl(s){SND.play('msl',s?voiceOf(s):myVoice(),{...(s&&s!==S.player?where(s.x,s.z):{}),gap:.4})},pdc(){SND.play('pdc',myVoice(),{n:3,gap:.1,gain:.55})},
  hit(){SND.play('hit',myVoice(),{gap:.09,gain:.8})},lock(){SND.play('lock',myVoice())},warn(){SND.play('warn',myVoice(),{gain:.7})},
  shot(s,k){const w=where(s.x,s.z);if(w.gain>.15)SND.play(k,voiceOf(s),{...w,gain:w.gain*.75,gap:.12})},burn(d){SND.play('burn',myVoice(),{dur:d||1.2,gain:.8})}};

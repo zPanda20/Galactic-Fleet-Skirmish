@@ -35,11 +35,11 @@ function toothDmg(s,t,d){t.hp-=d;impact(t.x,t.z,PC.red,.8);if(t.hp<=0)breakTooth
 
 function damage(s,d,x,z){if(s.dead)return;if(s===S.player&&S.god)return;s.hp-=d;s.flash=.1;impact(x===undefined?s.x:x,z===undefined?s.z:z,s.team?PC.fire:PC.cy,clamp(d/20,.3,1.5));
  if(s===S.player){S.shake=min(9,S.shake+d*.06);sfx.hit()}if(s.hp<=0)kill(s)}
-function kill(s){if(s.dead)return;s.dead=true;const big=s.r>=17;explode(s.x,s.z,s.r,s.team?PC.fire:PC.cy);if(s.kind==='saw')for(const t of s.teeth)if(!t.dead)breakTooth(s,t);breakApart(s);sfx.boom(big,s);
+function kill(s){if(s.dead)return;s.dead=true;shipDeath(s);
  if(s.team>0&&s.lastT>0&&s.lastT!==s.team){if(S.lock===s)S.lock=null;toast(`${s.c.name} destroyed by a rival fleet`,1.6)}
- else if(s.team>0){if(s.r>=17)S.bigKills=(S.bigKills||0)+1;const bounty=s.c.scrap+(s.loot||0);S.scrap+=bounty;S.earned=(S.earned||0)+bounty;S.lastBounty=bounty;S.kills++;if(S.lock===s)S.lock=null;if(s.kind==='saw'){cine(s.x,s.z,3,.22,true,320);S.state='won';S.winT=3.4;for(let i=0;i<5;i++)ring(s.x+rnd(-60,60),s.z+rnd(-60,60),rnd(200,420),0xff6080,rnd(.6,1.4))}else if(s.c.big||s.kind==='destroyer'||s.kind==='arsenal')cine(s.x,s.z,1.15,.3,false,s.r*6+60)}
+ else if(s.team>0){if(s.r>=17)S.bigKills=(S.bigKills||0)+1;const bounty=s.c.scrap+(s.loot||0);S.scrap+=bounty;S.earned=(S.earned||0)+bounty;S.lastBounty=bounty;S.kills++;if(S.lock===s)S.lock=null;if(s.kind==='saw'){cine(s.x,s.z,3,.22,true,320);S.state='won';S.winT=3.4;for(let i=0;i<5;i++)ring(s.x+rnd(-60,60),s.z+rnd(-60,60),rnd(200,420),0xff6080,rnd(.6,1.4))}}
  else if(s.ally)allyLost(s);
- else{cine(s.x,s.z,2.3,.28,true,180);S.state='dying';S.deadT=2.6;if(S.player!==s)S.player=s}}
+ else{cine(s.x,s.z,4.6,.28,true,180);S.state='dying';S.deadT=2.6;if(S.player!==s)S.player=s}}
 function retire(s){s.dead=true;scene.remove(s.m.g);const b=Math.round(s.c.scrap*.5);S.scrap+=b;S.earned=(S.earned||0)+b;if(S.lock===s)S.lock=null;toast(`${s.c.name} left the field: +${b} scrap`,2.2)}
 function toast(t,d){S.toast={text:t,t:d||2}}
 const seen=s=>!(s.vis<.5);
@@ -240,7 +240,7 @@ function refreshDock(){const P=S.player,miss=P.maxHp-P.hp,fc=fullCost();$('d-hul
 function endGame(won){const P=S.player;if(S.mode==='campaign'){battleOver(won?'won':'lost');return}S.state=won?'win':'over';const reached=won?10:S.wave+1;if(reached>S.best){S.best=reached;try{localStorage.setItem('fleetAlphaBest',reached)}catch(e){}}
  const html=`<div><div class="lbl">Reached</div><div class="big">Wave ${reached}</div></div><div><div class="lbl">Kills</div><div class="big">${S.kills}</div></div><div><div class="lbl">Scrap earned</div><div class="big">${S.scrap}</div></div>`;
  $(won?'w-stats':'o-stats').innerHTML=html;show(won?'s-win':'s-over')}
-function clearWorld(){for(const s of S.ships)if(!s.dead)scene.remove(s.m.g);S.ships=[];S.missiles=[];S.slugs=[];S.launchQ=[];for(const c of chunks){scene.remove(c.o)}chunks.length=0}
+function clearWorld(){clearDeathFx();for(const s of S.ships)if(!s.dead)scene.remove(s.m.g);S.ships=[];S.missiles=[];S.slugs=[];S.launchQ=[];for(const c of chunks){scene.remove(c.o)}chunks.length=0}
 function newGame(){audioInit();clearWorld();try{const n=+localStorage.getItem('fleetAssistTips')||0;S.assistTip=n<3;localStorage.setItem('fleetAssistTips',n+1)}catch(e){S.assistTip=true}Object.assign(S,{gone:[],sel:[],azoom:1500,pan:false,view:'captain',gun:'rail',prompt:null,promptCd:8,autoMsl:4,bigKills:0,scrap:0,kills:0,earned:0,lastBounty:0,toast:null,lock:null,cine:null,ts:1,paused:false,deadT:0,winT:0,shake:0,camAng:0,fb:null,eng:0,engT:0});
  const P=spawnShip('player',0,-700,0,0);addTurret(P);P.vz=40;S.player=P;S.flag=P;document.body.classList.add('ingame');show(null);startWave(0)}
 function togglePause(){if(S.state!=='play'&&S.state!=='clear')return;S.paused=!S.paused;resetSticks();$('btn-quit').textContent=S.mode==='campaign'?'Retreat to the war map':'Restart from wave 1';keys.Space=false;pauseLabels();show(S.paused?'s-pause':null);if(S.paused){mouse.l=false;$('btn-resume').focus()}}

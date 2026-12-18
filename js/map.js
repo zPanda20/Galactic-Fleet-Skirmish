@@ -223,11 +223,13 @@ function openYard(fid){fid=fid||S.yardFac||S.pfac||'kronos';S.yardFac=fid;clearW
  S.pfac=keep;S.yardList=list;
  const F=FACTIONS[fid];$('y-name').textContent=F.name;$('y-name').style.color=F.css;$('y-lang').textContent=HULL_LANG[fid];
  document.querySelectorAll('#yard-ui [data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===fid))}
-function closeYard(){clearWorld();S.yardList=null;S.state='title';document.body.classList.remove('yard');titleButtons();show('s-title')}
-function yardCamera(){const sw=sin(S.rt*.2)*55;cam.position.set(sw,130,YARD_Z-150);cam.lookAt(sw*.25,-6,YARD_Z+6)}
+function closeYard(){clearTimeout(S.yardT);S.yardFocus=null;clearWorld();S.yardList=null;S.state='title';document.body.classList.remove('yard');titleButtons();show('s-title')}
+function yardCamera(){const sw=sin(S.rt*.2)*55,F=S.yardFocus;let px=sw,py=130,pz=YARD_Z-150,lx=sw*.25,lz=YARD_Z+6;
+ if(F){F.k=min(1,(F.k||0)+.06);const k=F.k*F.k*(3-2*F.k);px=lerp(px,F.x,k);py=lerp(py,F.d*.55,k);pz=lerp(pz,F.z-F.d,k);lx=lerp(lx,F.x,k);lz=lerp(lz,F.z+F.d*.25,k)}cam.position.set(px,py,pz);cam.lookAt(lx,-6,lz)}
 function drawYard(){g2.clearRect(0,0,W,H);if(!S.yardList)return;g2.textAlign='center';g2.font='600 13px "Chakra Petch",system-ui';
  const lbl={corvette:'Corvette',frigate:'Frigate',destroyer:'Destroyer',arsenal:'Arsenal ship',cruiser:'Cruiser',player:'Your flagship'};
  for(const[s,k]of S.yardList){const[x,y,f]=proj(s.x,s.z-(k==='cruiser'?24:16));if(!f)continue;g2.fillStyle=k==='player'?'#49e8ff':FACTIONS[S.yardFac].css;g2.fillText(lbl[k],x,y)}}
 (()=>{const bar=$('y-facs');for(const id of['ares','morningstar','kronos','jovian','terran','belt']){const b=document.createElement('button');b.className='ghost';b.dataset.f=id;b.textContent=FACTIONS[id].adj;b.style.color=FACTIONS[id].css;b.onclick=()=>openYard(id);bar.append(b)}
- $('y-back').onclick=closeYard;$('btn-yard').onclick=()=>{audioInit();openYard()};
+ $('y-back').onclick=closeYard;
+document.querySelectorAll('#y-boom button').forEach(b=>b.onclick=()=>{const e=(S.yardList||[]).find(([s,k])=>k===b.dataset.k&&!s.dead);if(!e)return;audioInit();const s=e[0];S.yardFocus={x:s.x,z:s.z,d:s.r*2.6+70};s.dead=true;s.vx=0;s.vz=0;later(.45,()=>shipDeath(s));const f=S.yardFac;clearTimeout(S.yardT);S.yardT=setTimeout(()=>{S.yardFocus=null;if(S.state==='yard')openYard(f)},4800)});$('btn-yard').onclick=()=>{audioInit();openYard()};
  addEventListener('keydown',e=>{if(S.state!=='yard')return;const ids=['ares','morningstar','kronos','jovian','terran','belt'],i=ids.indexOf(S.yardFac);if(e.code==='ArrowRight')openYard(ids[(i+1)%6]);if(e.code==='ArrowLeft')openYard(ids[(i+5)%6]);if(e.code==='Escape')closeYard()})})();

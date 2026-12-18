@@ -15,6 +15,7 @@
 <canvas id="c"></canvas><canvas id="ov"></canvas>
 
 <div class="hud" id="hud"><div class="p" id="p-xtra"></div><div class="p" id="p-obj"></div><div class="p off" id="p-warn"></div><div class="p off" id="p-toast"></div><div class="p" id="p-mode"></div><div class="p" id="p-adm"><div class="adm-head">Fleet orders</div><div id="adm-sel"></div><div class="adm-btns"><button data-a="all">All ships</button><button data-a="engage">Engage</button><button data-a="focus">Focus fire on lock</button><button data-a="hold">Hold</button><button data-a="escort">Escort flagship</button><button data-a="take">Take command</button><button data-a="helm">Back to helm</button></div><div class="adm-hint">Right-click: move, or attack an enemy · double-click a ship: take command</div></div><div class="p" id="p-score"></div><div class="p" id="p-hull"></div><div class="p" id="p-vel"></div><div class="p" id="p-ord"></div></div>
+<div id="fx-flash"></div>
 <div class="hud" id="banner"></div>
 <button id="assist-tip" hidden></button>
 
@@ -86,7 +87,7 @@
   <div class="row"><button id="btn-resume">Resume</button><button class="ghost" id="btn-quit">Restart from wave 1</button></div>
 </div></div>
 
-<div id="yard-ui"><div class="yard-head"><div><b id="y-name"></b><p id="y-lang"></p></div><button class="ghost" id="y-back">Back</button></div><div id="y-facs"></div></div>
+<div id="yard-ui"><div class="yard-head"><div><b id="y-name"></b><p id="y-lang"></p></div><button class="ghost" id="y-back">Back</button></div><div id="y-facs"></div><div id="y-boom"><span>Blow one up:</span><button class="ghost" data-k="corvette">Corvette</button><button class="ghost" data-k="destroyer">Destroyer</button><button class="ghost" data-k="cruiser">Cruiser</button></div></div>
 
 <div class="scr" id="s-map"><div class="card mapcard">
   <div class="maphead"><div><h2 id="m-title">War map</h2><div class="note" id="m-sub"></div><div class="note" id="m-rank" style="color:var(--acc)"></div></div>
@@ -145,6 +146,7 @@
 <script src="js/battle.js"></script>
 <script src="js/modes.js"></script>
 <script src="js/fleet.js"></script>
+<script src="js/death.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/campaign.js"></script>
 <script src="js/map.js"></script>

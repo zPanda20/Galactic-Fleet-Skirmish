@@ -196,3 +196,11 @@ body.touch #p-adm{width:min(520px,calc(100vw - 230px))}
  color:#ffe7b0;background:rgba(20,14,4,.82);border:2px solid #ffb020;border-radius:6px;cursor:pointer;animation:apulse 1.6s ease-in-out infinite;pointer-events:auto}
 #assist-tip.on{color:#c8fbff;background:rgba(4,16,22,.8);border-color:#49e8ff;animation:none}
 @keyframes apulse{50%{box-shadow:0 0 0 6px rgba(255,176,32,.18)}}
+
+/* ship deaths: the flash and the black-and-white impact frames */
+#fx-flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3;mix-blend-mode:screen}
+body.impact #c,body.impact #ov{filter:grayscale(1) contrast(9) brightness(1.5)}
+body.impact2 #c,body.impact2 #ov{filter:grayscale(1) contrast(9) brightness(1.3) invert(1)}
+#y-boom{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+#y-boom span{color:var(--dim);font-size:14px;margin-right:4px}
+#y-boom button{min-height:38px;padding:4px 14px;font-size:14px;background:transparent;border:1px solid rgba(255,176,32,.6);color:#ffd28a}
