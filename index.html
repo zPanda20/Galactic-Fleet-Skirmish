@@ -95,18 +95,18 @@
    <div class="m-help" id="m-help" hidden><h3>Reading the war map</h3><ul>
     <li><b>Ring colour shows who holds a world.</b> Yours are <b id="mh-you">ringed</b>. The squares under a world are its garrison.</li>
     <li><b>The coloured tags are fleets</b>, with their ship count. A tag on a line is a fleet on its way, with the turns left. Yours is outlined in white.</li>
-    <li><b>Lines are travel lanes.</b> Inside one planet's system a move arrives the same turn. Between planets it takes turns, and the orbits keep moving, so waiting for a planet to swing closer can be quicker. Amber dashes close next turn, blue dots open next turn.</li>
-    <li><b>Fleets that end a turn at the same world fight.</b> A red <b class="m-warn">!</b> means hostile fleets are on their way to one of your worlds.</li>
+    <li><b>Any fleet can go anywhere; distance costs turns.</b> Inside one planet's system a move arrives the same turn. Between planets it takes turns, and the orbits keep moving, so waiting for a planet to swing closer can be quicker. Select a fleet to see the turns to every world (<b>w</b> = if you wait a turn).</li>
+    <li><b>Travelling fleets are visible, their targets are not</b> until they have been underway 3 turns or are 2 turns out. Fleets with a stealth drive are not seen at all while travelling. A red <b class="m-warn">!</b> means hostile fleets are known to be heading for one of your worlds.</li>
+    <li><b>Fleets that meet fight.</b> At a world they always fight. Close together in deep space each side chooses to engage or slip past; slipping past an attacker costs 1 or 2 turns.</li>
     <li><b>Your role decides what you control.</b> A Captain flies the battles his fleet ends up in. An Admiral commands his own fleet. A Grand Admiral runs every fleet and the treasury. Tap a fleet or world for details, then End turn.</li></ul>
     <button id="m-helpok">Got it</button></div></div>
    <div class="mapside"><div id="m-moves"></div><div id="m-info"></div><div class="m-legend"><h3>Key</h3>
      <div><i class="k-ring k-you"></i> Your world <span class="note">(squares = garrison)</span></div>
-     <div><i class="k-ring k-tgt"></i> The selected fleet can go here</div>
+     <div><i class="k-ring k-tgt"></i> Your selected fleet's destination; <b>3t</b> = turns to reach</div>
      <div><i class="k-ring k-thr"></i> Hostile fleets on the way</div>
-     <div><i class="k-tag">5</i> Fleet and its ship count <i class="k-tag">5 › 2t</i> on its way, turns left</div>
+     <div><i class="k-tag">5</i> Fleet, ship count <i class="k-tag">5 › 2t</i> travelling <i class="k-tag">5 › ?</i> target unknown</div>
      <div><i class="k-ring k-bat"></i> Battle this turn</div>
-     <div><i class="lg l1"></i> Lane <i class="lg l2"></i> Long haul</div>
-     <div><i class="lg l3"></i> Closes next turn <i class="lg l4"></i> Opens next turn</div>
+     <div><i class="lg l3"></i> Deep-space contact: hostile fleets close together</div>
      <div><i class="lg l5"></i> Fleet route</div></div><h3>Fronts</h3><div id="m-standing"></div><h3>Last turn</h3><ul id="m-news"></ul></div></div>
 </div></div>
 

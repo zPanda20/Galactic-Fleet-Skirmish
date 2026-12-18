@@ -33,18 +33,29 @@ function openMap(){const c=CAMP;if(!c)return;S.state='title';if(c.sel&&!NODES[c.
  drawMap();drawSide();show('s-map');$('s-map').scrollTop=0;
  {const sc=$('m-scroll'),p=c.sel&&mapLayout(c.turn).pos[c.sel];if(sc.scrollWidth>sc.clientWidth+4&&p)sc.scrollLeft=p[0]/MW*sc.scrollWidth-sc.clientWidth/2}
  let seenHelp=null;try{seenHelp=localStorage.getItem(HELP_KEY)}catch(e){}if(!seenHelp)mapHelp(true);else mapHelp(false)}
+/* portraits load from portraits/<id>.png; until a file exists, a silhouette in the faction colour stands in */
+const NO_PORT=new Set();
+function silhouette(col){const s=document.createElementNS(SVGNS,'svg');s.setAttribute('viewBox','0 0 40 40');s.innerHTML=`<rect width="40" height="40" fill="#0b1220"/><circle cx="20" cy="15" r="7.5" fill="${col}" opacity=".6"/><path d="M5 40c1.5-10 7.5-14.5 15-14.5S33.5 30 35 40z" fill="${col}" opacity=".6"/>`;return s}
+function portraitEl(ch,size){const F=FACTIONS[ch.f],w=document.createElement('span');w.className='m-port'+(ch.alive?'':' dead');w.style.width=w.style.height=size+'px';w.style.borderColor=F.css;w.title=charName(ch);
+ if(NO_PORT.has(ch.img))w.append(silhouette(F.css));else{const img=new Image();img.alt='';img.onerror=()=>{NO_PORT.add(ch.img);img.replaceWith(silhouette(F.css))};img.src=`portraits/${ch.img}.png`;w.append(img)}return w}
+function cmdRow(c,fl){const ch=fl.cmd&&c.chars&&c.chars[fl.cmd],r=document.createElement('div');r.className='m-cmd';
+ if(fl.pl&&!ch){r.append(txt('span','You command this fleet\'s flagship.','note'));return r}if(!ch)return null;
+ const ga=c.lead[fl.f].ga===ch.id,t=document.createElement('div');t.append(txt('b',charName(ch)),txt('div',(ga?`Grand Admiral of the ${FACTIONS[fl.f].name}`:'Fleet commander')+(ch.player?' (you)':''),'note'));r.append(portraitEl(ch,52),t);return r}
 const threatAt=(c,id)=>c.owners[id]===c.fac&&inbound(c,id,c.fac).length>0;
 const selFleet=c=>c.selF&&fleetById(c,c.selF);
 function refreshMap(){saveCampaign();drawMap();drawSide()}
 /* first-visit explainer; the ? button brings it back */
-const HELP_KEY='fleetMapHelp2';
+const HELP_KEY='fleetMapHelp3';
 function mapHelp(on){const h=$('m-help');h.hidden=!on;if(on&&CAMP){const F=FACTIONS[CAMP.fac],y=$('mh-you');y.textContent=`ringed in ${F.adj} colours`;y.style.color=F.css}}
 $('m-helpbtn').onclick=()=>mapHelp($('m-help').hidden);
 $('m-helpok').onclick=()=>{mapHelp(false);try{localStorage.setItem(HELP_KEY,'1')}catch(e){}};
-function drawMap(){const c=CAMP,svg=$('m-svg');svg.textContent='';const T0=c.turn,now=lanesAt(T0),next=lanesAt(T0+1),L=mapLayout(T0),at=id=>L.pos[id];
+/* a point in the orbital plane drawn on the schematic: true angle, orbit radius squeezed the way the map squeezes orbits */
+const DRK=[[0,0],[52,44],[85,74],[122,110],[165,152],[210,194],[282,244],[352,296],[418,336],[468,368],[560,396]];
+function dispOf([x,y]){const r=hypot(x,y),a=Math.atan2(y,x);let d=DRK[DRK.length-1][1];for(let i=1;i<DRK.length;i++)if(r<=DRK[i][0]){const[r0,d0]=DRK[i-1],[r1,d1]=DRK[i];d=d0+(d1-d0)*(r-r0)/(r1-r0);break}return[MAPC.x+d*cos(a),MAPC.y+d*sin(a)*SQ]}
+function drawMap(){const c=CAMP,svg=$('m-svg');svg.textContent='';const T0=c.turn,L=mapLayout(T0),at=id=>L.pos[id];
  const defs=sv('defs',{},svg),gr=sv('radialGradient',{id:'sunG'},defs);sv('stop',{offset:'0','stop-color':'#fff4d0'},gr);sv('stop',{offset:'.3','stop-color':'#ffb44a','stop-opacity':'.85'},gr);sv('stop',{offset:'1','stop-color':'#ff7a20','stop-opacity':'0'},gr);
  const grad=(id,c1,c2)=>{const g=sv('radialGradient',{id,cx:'.35',cy:'.35'},defs);sv('stop',{offset:'0','stop-color':c1},g);sv('stop',{offset:'1','stop-color':c2},g);return`url(#${id})`};
- const sel=c.sel&&NODES[c.sel]?c.sel:null,mine=id=>c.owners[id]===c.fac,SF=selFleet(c),cmd=SF&&SF.at&&commands(c,SF)&&!c.pending,RT=cmd?routes(c,SF):[],front=new Set(RT.map(r=>r.to)),placed=[];
+ const sel=c.sel&&NODES[c.sel]?c.sel:null,mine=id=>c.owners[id]===c.fac,SF=selFleet(c),cmd=SF&&SF.at&&commands(c,SF)&&!c.pending&&c.focus==='fleet',RT=cmd?routes(c,SF):[],front=new Set(RT.map(r=>r.to)),placed=[];
  const L1=sv('g',{},svg),L2=sv('g',{},svg),L3=sv('g',{},svg),L4=sv('g',{},svg),L5=sv('g',{},svg);
  /* the Sun, orbits and the belt */
  sv('circle',{cx:MAPC.x,cy:MAPC.y,r:36,fill:'url(#sunG)'},L1);sv('circle',{cx:MAPC.x,cy:MAPC.y,r:10,fill:'#fff6d8'},L1);sv('text',{x:MAPC.x,y:MAPC.y+24,'text-anchor':'middle',class:'m-zone'},L1).textContent='SUN';placed.push([MAPC.x-24,MAPC.y-12,MAPC.x+24,MAPC.y+28]);
@@ -61,24 +72,17 @@ function drawMap(){const c=CAMP,svg=$('m-svg');svg.textContent='';const T0=c.tur
    for(let i=-1;i<=1;i++)sv('line',{x1:s.x-o.s*.7,y1:s.y+i*o.s*.28,x2:s.x+o.s*.7,y2:s.y+i*o.s*.28,stroke:'rgba(0,0,0,.18)','stroke-width':1.6},L1);
    placed.push([s.x-o.s*.8,s.y-o.s*.8,s.x+o.s*.8,s.y+o.s*.8]);
    const ly=s.y+SYS_R[k]+worldR(s.moons[0])+22,w=k.length*9;sv('text',{x:s.x,y:ly,'text-anchor':'middle',class:'m-zone'},L1).textContent=k.toUpperCase();placed.push([s.x-w/2,ly-11,s.x+w/2,ly+3])}}
- /* lanes: bright where they touch your territory, faint elsewhere */
- const key=(a,b)=>[a,b].sort().join('|');
- const lane=(a,b,kind,st)=>{const[ax,ay]=at(a),[bx,by]=at(b),yours=mine(a)||mine(b),onSel=sel&&(a===sel||b===sel),usable=cmd&&((a===SF.at&&front.has(b))||(b===SF.at&&front.has(a)));
-  const o=onSel?.95:usable?.7:yours?.4:sel?.08:.15,A={x1:ax,y1:ay,x2:bx,y2:by,'stroke-width':onSel||usable?2.4:1.2,stroke:`rgba(255,255,255,${o})`};
-  if(kind==='long')A['stroke-dasharray']='2 5';
-  if(st==='closing'){A.stroke=`rgba(255,176,32,${max(o,.3)})`;A['stroke-dasharray']='7 4'}
-  if(st==='opening'){A.stroke=`rgba(120,220,255,${max(o*.8,.25)})`;A['stroke-dasharray']='1 5';A['stroke-width']=1.6;A['stroke-linecap']='round'}
-  sv('line',A,onSel||usable?L3:L2)};
- for(const l of now.list)lane(l.a,l.b,l.kind,l.kind!=='local'&&!next.keyset.has(key(l.a,l.b))?'closing':'');
- for(const l of next.list)if(l.kind!=='local'&&!now.keyset.has(key(l.a,l.b)))lane(l.a,l.b,l.kind,'opening');
  /* battles this turn */
- if(c.pending)for(const b of c.pending.battles){if(b.done)continue;const[x,y]=at(b.node),R=worldR(b.node)+15;sv('circle',{cx:x,cy:y,r:R,class:'m-battle'},L3)}
+ const fpos=fl=>fl.at?at(fl.at):dispOf(truePos(c,fl,T0));
+ if(c.pending)for(const b of c.pending.battles){if(b.done)continue;let x,y,R;if(b.deep){const ps=b.fls.map(i=>fleetById(c,i)).filter(Boolean).map(fpos);if(!ps.length)continue;x=ps.reduce((a,p)=>a+p[0],0)/ps.length;y=ps.reduce((a,p)=>a+p[1],0)/ps.length;R=16}else{[x,y]=at(b.node);R=worldR(b.node)+15}sv('circle',{cx:x,cy:y,r:R,class:'m-battle'},L3)}
+ /* contacts: hostile fleets close together in deep space */
+ for(const k of c.contacts||[]){const a=fleetById(c,k.a),b=fleetById(c,k.b);if(!a||!b||!seenBy(c,a,c.fac)||!seenBy(c,b,c.fac))continue;const[ax,ay]=fpos(a),[bx,by]=fpos(b);sv('line',{x1:ax,y1:ay,x2:bx,y2:by,class:'m-contact'},L3)}
  /* worlds */
  for(const id in NODES){const n=NODES[id],o=c.owners[id],F=FACTIONS[o],A=ARENAS[id]||{},[x,y]=at(id),R=worldR(id),you=o===c.fac,
-   g=sv('g',{class:'m-node'+(sel===id?' sel':'')+(you?' mine':''),tabindex:0,role:'button','aria-label':`${n.name}, held by the ${you?'you':F.name}, garrison ${c.gar[id]}`+(threatAt(c,id)?', under threat':front.has(id)?`, ${SF.name} can move here`:''),transform:`translate(${x.toFixed(1)} ${y.toFixed(1)})`},L4);
+   g=sv('g',{class:'m-node'+(sel===id?' sel':'')+(you?' mine':''),tabindex:0,role:'button','aria-label':`${n.name}, held by the ${you?'you':F.name}, garrison ${c.gar[id]}`+(threatAt(c,id)?', under threat':front.has(id)?`, ${SF.name} can reach it in ${RT.find(r=>r.to===id).t} turns`:''),transform:`translate(${x.toFixed(1)} ${y.toFixed(1)})`},L4);
   sv('circle',{r:R+16,fill:'transparent'},g);
   sv('circle',{r:R+(you?8:6),fill:F.css,'fill-opacity':you?.28:.16},g);
-  if(front.has(id))sv('circle',{r:R+8,class:'m-target'+(SF.order===id?' on':'')},g);else if(threatAt(c,id))sv('circle',{r:R+11,class:'m-threat'},g);
+  if(cmd&&SF.order===id)sv('circle',{r:R+8,class:'m-target on'},g);else if(threatAt(c,id))sv('circle',{r:R+11,class:'m-threat'},g);
   if(sel===id)sv('circle',{r:R+5,fill:'none',stroke:'#fff','stroke-width':2},g);
   sv('circle',{r:R,fill:grad('b-'+id,(A.col||['#888'])[0],(A.col||['#888','#222'])[1]||'#222'),stroke:F.css,'stroke-width':you?3.4:2.6},g);
   if(n.home)sv('path',{d:'M0 -5 L1.5 -1.5 L5 -1.3 L2.3 1 L3.2 4.7 L0 2.6 L-3.2 4.7 L-2.3 1 L-5 -1.3 L-1.5 -1.5Z',fill:'#fff',stroke:'#000','stroke-width':.6},g);
@@ -86,7 +90,7 @@ function drawMap(){const c=CAMP,svg=$('m-svg');svg.textContent='';const T0=c.tur
   for(let i=0;i<c.gar[id];i++)sv('rect',{x:-(c.gar[id]*5-1)/2+i*5,y:R+4,width:3.5,height:3.5,fill:F.css},g);
   placed.push([x-R-2,y-R-2,x+R+2,y+R+9]);
   if(threatAt(c,id)){const w=sv('text',{x:-R-11,y:-R+3,class:'m-bang'},g);w.textContent='!'}
-  if(front.has(id)){const r=RT.find(r=>r.to===id),w=sv('text',{x:0,y:R+17,'text-anchor':'middle',class:'m-eta'},g);w.textContent=r.t?`${r.t} turn${r.t>1?'s':''}`:'this turn';placed.push([x-28,y+R+6,x+28,y+R+19])}
+  if(front.has(id)){const r=RT.find(r=>r.to===id),w=sv('text',{x:0,y:R+17,'text-anchor':'middle',class:'m-eta'},g);w.textContent=r.t?`${r.t}t`+(r.wait+1<r.t?`\u00b7${r.wait+1}w`:''):'now';placed.push([x-18,y+R+6,x+18,y+R+19])}
   const pick=()=>{if(front.has(id)){SF.order=SF.order===id?null:id;if(SF.order)SF.auto=false}c.sel=id;c.focus=front.has(id)?'fleet':'world';refreshMap()};g.addEventListener('click',pick);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}})}
  /* fleets: tags beside the world they are at, or on the line they are travelling */
  const tag=(fl,x,y,label)=>{const F=FACTIONS[fl.f],w=label.length*6+10,g=sv('g',{class:'m-fleet'+(SF===fl?' sel':'')+(fl.pl?' pl':''),transform:`translate(${(x-w/2).toFixed(1)} ${(y-7).toFixed(1)})`,tabindex:0,role:'button','aria-label':`${F.adj} ${fl.name}, ${fl.ships.length} ships`},L5);
@@ -95,21 +99,18 @@ function drawMap(){const c=CAMP,svg=$('m-svg');svg.textContent='';const T0=c.tur
  const here={};for(const fl of c.fleets)if(fl.at)(here[fl.at]=here[fl.at]||[]).push(fl);
  for(const id in here){const[x,y]=at(id),R=worldR(id),list=here[id].sort((a,b)=>(b.f===c.fac)-(a.f===c.fac));list.forEach((fl,i)=>{const lab=String(fl.ships.length+(fl.pl?1:0));tag(fl,x+R+13+(i%3)*19,y-R-4+Math.floor(i/3)*16,lab)});
   for(const fl of list)if(fl.order&&fl.f===c.fac){const[bx,by]=at(fl.order);sv('line',{x1:x,y1:y,x2:bx,y2:by,stroke:FACTIONS[fl.f].css,'stroke-width':2.4,'stroke-dasharray':'6 4',class:'m-route'},L3)}}
- for(const fl of c.fleets)if(fl.tr){const[ax,ay]=at(fl.tr.from),[bx,by]=at(fl.tr.to),span=max(1,fl.tr.arr-fl.tr.dep),p=clamp((c.turn-fl.tr.dep)/span,.12,.88),x=ax+(bx-ax)*p,y=ay+(by-ay)*p,col=FACTIONS[fl.f].css,hot=fl.f===c.fac||c.owners[fl.tr.to]===c.fac;
-  sv('line',{x1:x,y1:y,x2:bx,y2:by,stroke:col,'stroke-width':hot?2:1.2,'stroke-opacity':hot?.85:.45,'stroke-dasharray':'3 4',class:'m-route'},L3);
-  const left=fl.tr.arr-c.turn;tag(fl,x,y,`${fl.ships.length+(fl.pl?1:0)} \u203a ${left<=0?'now':left+'t'}`)}
+ for(const fl of c.fleets)if(fl.tr&&seenBy(c,fl,c.fac)){const[x,y]=fpos(fl),known=targetKnown(c,fl,c.fac),col=FACTIONS[fl.f].css;
+  if(known){const[bx,by]=at(fl.tr.to),hot=fl.f===c.fac||c.owners[fl.tr.to]===c.fac;sv('line',{x1:x,y1:y,x2:bx,y2:by,stroke:col,'stroke-width':hot?2:1.2,'stroke-opacity':hot?.85:.45,'stroke-dasharray':'3 4',class:'m-route'},L3)}
+  const left=fl.tr.arr-c.turn,n=fl.ships.length+(fl.pl?1:0);tag(fl,x,y,known?`${n} \u203a ${left<=0?'now':left+'t'}`:`${n} \u203a ?`)}
  /* names last, placed where they do not cover anything */
  const ids=Object.keys(NODES).sort((a,b)=>(b===sel)-(a===sel)||mine(b)-mine(a));
  for(const id of ids){const n=NODES[id],[x,y]=at(id),R=worldR(id),w=n.name.length*6.2+4,cand=[[0,-R-7],[0,R+21],[R+6+w/2,4],[-R-6-w/2,4],[R+2+w/2,-R-4],[-R-2-w/2,-R-4],[R+2+w/2,R+14],[-R-2-w/2,R+14],[0,-R-19],[0,R+33]];let pk=cand[0],pc=1e9;
   for(const[cx,cy]of cand){const b=[x+cx-w/2,y+cy-10,x+cx+w/2,y+cy+2];if(b[0]<2||b[2]>MW-2||b[1]<2||b[3]>MH-2)continue;let cost=0;for(const q of placed)cost+=max(0,min(b[2],q[2])-max(b[0],q[0]))*max(0,min(b[3],q[3])-max(b[1],q[1]));if(cost<pc-.5){pc=cost;pk=[cx,cy]}if(!cost)break}
   placed.push([x+pk[0]-w/2,y+pk[1]-10,x+pk[0]+w/2,y+pk[1]+2]);const t=sv('text',{x:x+pk[0],y:y+pk[1],'text-anchor':'middle',class:'m-lbl'+(mine(id)?' mine':'')+(sel===id?' sel':'')},L4);t.textContent=n.name}}
-function laneNotes(c,id){const now=lanesAt(c.turn),next=lanesAt(c.turn+1),out=[];for(const l of now.list){if(l.a!==id&&l.b!==id)continue;const o=l.a===id?l.b:l.a,k=[l.a,l.b].sort().join('|');out.push(NODES[o].name+(l.kind!=='local'&&!next.keyset.has(k)?' (closes next turn)':l.kind==='long'?' (long haul)':''))}
- const op=[];for(const l of next.list){if(l.a!==id&&l.b!==id)continue;const k=[l.a,l.b].sort().join('|');if(!now.keyset.has(k))op.push(NODES[l.a===id?l.b:l.a].name)}
- return'Lanes: '+(out.join(', ')||'none')+(op.length?'. Opening next turn: '+op.join(', '):'')}
 function drawSide(){const c=CAMP,me=FACTIONS[c.fac],role=roleOf(c),pf=playerFleet(c);{const k=document.querySelector('.k-you');if(k)k.style.borderColor=me.css}
  $('m-title').textContent=c.over==='won'?'The war is won':c.over==='lost'?'The war is lost':`War map: turn ${c.turn}`;
  $('m-sub').textContent=`${me.name} holds ${held(c,c.fac)} of 20 worlds. Hold ${WIN_HOLD} to win the war.`;
- {const ri=rankOf(c),m=meritOf(c),nx=RANK_AT[ri+1];$('m-rank').textContent=`${rankName(c,ri)} (${ROLE_NAME[role]}) \u00b7 merit ${m}`+(nx?` / ${nx}: next, ${rankName(c,ri+1)}: ${RANK_UNLOCK[ri+1]}`:'');$('m-rank').title=MERIT_WHY[c.fac]}
+ {const ri=rankOf(c),m=meritOf(c),nx=RANK_AT[ri+1];const meCh=c.lead&&c.chars[c.lead[c.fac].ga];$('m-rank').textContent=(meCh&&meCh.player?`You are ${charName(meCh)}, Grand Admiral`:`${rankName(c,ri)} (${ROLE_NAME[role]})`)+` \u00b7 merit ${m}`+(nx?` / ${nx}: next, ${rankName(c,ri+1)}: ${RANK_UNLOCK[ri+1]}`:'');$('m-rank').title=MERIT_WHY[c.fac]}
  $('m-hull').textContent=`Hull ${Math.ceil(c.hull)} / ${CLS.player.hp} \u00b7 Scrap ${c.scrap}`+(role==='grand'?` \u00b7 Treasury ${c.cred[c.fac]}`:'');
  $('m-wait').disabled=!!c.pending||!!c.over;$('m-skip').hidden=!!c.pending||!!c.over;$('m-wait').textContent=c.pending?'Battles to fight':'End turn';
  const mv=$('m-moves');mv.textContent='';const btn=(label,fn,cls,dis)=>{const b=txt('button',label);if(cls)b.className=cls;b.disabled=!!dis;b.onclick=fn;return b};
@@ -120,7 +121,7 @@ function drawSide(){const c=CAMP,me=FACTIONS[c.fac],role=roleOf(c),pf=playerFlee
   mv.append(txt('p',role==='captain'?`You fly with ${pf?pf.name:'your fleet'}. Command decides where it goes; you fight the battles it ends up in.`:role==='admiral'?`You command ${pf?pf.name:'your fleet'}: its moves, ships and upgrades. The rest of the war is run by command.`:'You run the whole war: every fleet, the treasury, defences and battle cards.','note m-role'));
   if(c.pending){mv.append(txt('h3','Battles this turn'));const bl=document.createElement('div');bl.className='m-blist';
    c.pending.battles.forEach((b,i)=>{const r=document.createElement('div');r.className='m-brow'+(b.done?' done':'');const names=b.sides.map(s=>s.f===c.fac?'you':FACTIONS[s.f].adj);
-    r.append(txt('b',NODES[b.node].name),txt('span',` ${b.sides.length>2?b.sides.length+'-way: ':''}${names.join(' vs ')}`,'note'));
+    r.append(txt('b',b.deep?'Deep space':NODES[b.node].name),txt('span',` ${b.sides.length>2?b.sides.length+'-way: ':''}${names.join(' vs ')}`,'note'));
     if(b.done)r.append(txt('div',b.result||'Resolved','note'));
     else{const acts=document.createElement('div');acts.className='m-bact';let sel=null;
      if(b.play){const hand=role==='grand'?c.cards[c.fac]:[];if(hand.length){sel=document.createElement('select');sel.append(new Option('No card',''));for(const k of new Set(hand))sel.append(new Option(`Play ${CARDS[k].name}`,k));acts.append(sel)}
@@ -128,6 +129,12 @@ function drawSide(){const c=CAMP,me=FACTIONS[c.fac],role=roleOf(c),pf=playerFlee
      if(!b.must)acts.append(btn('Auto-resolve',()=>{autoBattle(c,b);if(!c.pending.battles.some(x=>!x.done&&x.play))resolvePending(c);refreshMap()},'ghost'));else acts.append(txt('span','Your fleet is in this one','note'));r.append(acts)}
     bl.append(r)});mv.append(bl);
    const mustLeft=c.pending.battles.some(b=>!b.done&&b.must);mv.append(btn(mustLeft?'Fight your battle first':'Auto-resolve the rest and finish the turn',()=>{resolvePending(c);refreshMap()},'ghost',mustLeft))}
+  {const ks=(c.contacts||[]).map(k=>({k,a:fleetById(c,k.a),b:fleetById(c,k.b)})).filter(x=>x.a&&x.b&&(x.a.f===c.fac||x.b.f===c.fac));
+   if(ks.length&&!c.pending){mv.append(txt('h3','Contacts in deep space'));for(const{k,a,b}of ks){const me=a.f===c.fac?a:b,o=me===a?b:a,r=document.createElement('div');r.className='m-brow';
+    r.append(txt('b',me.name),txt('span',seenBy(c,o,c.fac)?` near the ${FACTIONS[o.f].adj} ${o.name} (strength ${Math.round(fleetPow(c,o))} vs ${Math.round(fleetPow(c,me))})`:' senses a hidden fleet nearby','note'));
+    const acts=document.createElement('div');acts.className='m-bact';
+    if(commands(c,me)&&!me.auto&&seenBy(c,o,c.fac)){const pick=k.pick[me.id]||'avoid';acts.append(btn('Engage',()=>{k.pick[me.id]='engage';refreshMap()},pick==='engage'?'':'ghost'),btn('Slip past',()=>{k.pick[me.id]='avoid';refreshMap()},pick==='avoid'?'':'ghost'),txt('span','If only one side engages, the other loses 1 or 2 turns getting away.','note'))}
+    else acts.append(txt('span',seenBy(c,o,c.fac)?'Command decides whether to engage.':'You cannot target what you cannot see.','note'));r.append(acts);mv.append(r)}}}
   const thr=[];for(const id in NODES)if(c.owners[id]===c.fac)for(const fl of inbound(c,id,c.fac))thr.push({id,fl});
   if(thr.length){mv.append(txt('h3','Incoming'));mv.append(row('thr',thr.sort((a,b)=>a.fl.tr.arr-b.fl.tr.arr).map(({id,fl})=>{const t=fl.tr.arr-c.turn;return chip(`${NODES[id].name} \u2190 ${FACTIONS[fl.f].adj} ${fl.ships.length} \u00b7 ${t<=0?'now':t+'t'}`,FACTIONS[fl.f].css,c.selF===fl.id,()=>{c.selF=fl.id;c.focus='fleet';c.sel=id;refreshMap()})})))}
   const mineF=c.fleets.filter(x=>x.f===c.fac).sort((a,b)=>(b.pl|0)-(a.pl|0));
@@ -141,34 +148,38 @@ function drawSide(){const c=CAMP,me=FACTIONS[c.fac],role=roleOf(c),pf=playerFlee
  const st=$('m-standing');st.textContent='';const tot=Object.keys(NODES).length;
  for(const f of FAC_IDS.slice().sort((a,b)=>held(c,b)-held(c,a))){const n=held(c,f),r=document.createElement('div');r.className='m-row';const nm=txt('span',FACTIONS[f].name+(f===c.fac?' (you)':''));nm.style.color=FACTIONS[f].css;
   const bar=document.createElement('i');bar.style.width=(n/tot*100)+'%';bar.style.background=FACTIONS[f].css;const bw=document.createElement('span');bw.className='m-bar';bw.append(bar);r.append(nm,bw,txt('span',`${n} \u00b7 ${c.fleets.filter(x=>x.f===f).length} fl`));st.append(r)}
+ if(c.lead){const box=document.createElement('div');box.className='m-leaders';for(const f of FAC_IDS){const ch=c.chars[c.lead[f].ga],d=document.createElement('div');d.className='m-leader'+(alive(c,f)?'':' out');const nm=txt('span',ch.player?'You':ch.name.replace(/^"[^"]*" /,''));nm.style.color=FACTIONS[f].css;d.append(portraitEl(ch,44),nm);d.title=`${charName(ch)}, ${FACTIONS[f].name}`;box.append(d)}st.prepend(txt('div','Grand Admirals','m-subh'),box)}
  const ul=$('m-news');ul.textContent='';for(const line of c.news)ul.append(txt('li',line))}
 const shipsText=fl=>{const g=countKinds(fl.ships);return Object.entries(g).sort((a,b)=>POW[b[0]]-POW[a[0]]).map(([k,n])=>`${n} ${CLS[k].name.toLowerCase()}${n>1?'s':''}`).join(', ')||'no escorts'};
 function fleetPanel(c,fl,info,btn){const F=FACTIONS[fl.f],own=fl.f===c.fac,cmd=commands(c,fl)&&!c.pending,role=roleOf(c);
  const h=txt('h3',fl.name);h.style.color=F.css;info.append(h,txt('p',`${F.name}${fl.pl?' \u00b7 your ship flies with this fleet':''}`,'note'));
  info.append(txt('p',`${shipsText(fl)}${fl.pl?' and your ship':''}. Strength ${Math.round(fleetPow(c,fl))}, hull ${Math.round(fleetHp(c,fl)*100)}%.`));
- info.append(txt('p',`Upgrades: armour ${fl.up.armour}, weapons ${fl.up.guns}, engines ${fl.up.engines}`,'note'));
- if(fl.tr){const t=fl.tr.arr-c.turn;info.append(txt('p',`On its way from ${NODES[fl.tr.from].name} to ${NODES[fl.tr.to].name}: ${t<=0?'arrives this turn':`arrives on turn ${fl.tr.arr}, ${t} turn${t>1?'s':''} from now`}.`))}
+ info.append(txt('p',`Upgrades: armour ${upg(fl,'armour')}, weapons ${upg(fl,'guns')}, engines ${upg(fl,'engines')}${upg(fl,'stealth')?', stealth drive':''}`,'note'));
+ if(fl.tr){const t=fl.tr.arr-c.turn;info.append(txt('p',targetKnown(c,fl,c.fac)?`On its way from ${NODES[fl.tr.from].name} to ${NODES[fl.tr.to].name}: ${t<=0?'arrives this turn':`arrives on turn ${fl.tr.arr}, ${t} turn${t>1?'s':''} from now`}.`:`Travelling from ${NODES[fl.tr.from].name}. Its target is not known yet: it shows once the fleet has been underway 3 turns or is within 2 turns of arriving.`))}
  else info.append(txt('p',`At ${NODES[fl.at].name}${c.owners[fl.at]===fl.f?'':' (hostile world)'}.`));
+ {const r=cmdRow(c,fl);if(r)info.insertBefore(r,info.children[2]||null)}
  if(!own)return;
  if(fl.at&&!cmd){info.append(txt('p',role==='captain'||(role==='admiral'&&!fl.pl)?'Command decides where this fleet goes. Its orders take effect when you end the turn.':'Orders are locked while battles are fought.','note'));return}
- if(fl.at){info.append(txt('h3','Orders'));const rs=routes(c,fl).sort((a,b)=>a.t-b.t);
+ if(fl.at){info.append(txt('h3','Orders'));const all=routes(c,fl).sort((a,b)=>a.t-b.t),foe=all.filter(r=>c.owners[r.to]!==fl.f),own=all.filter(r=>c.owners[r.to]===fl.f),more=c.moreRoutes===fl.id,rs=more?foe.concat(own):foe.slice(0,6).concat(own.slice(0,3));if(fl.order&&!rs.some(r=>r.to===fl.order))rs.unshift(all.find(r=>r.to===fl.order));
   const box=document.createElement('div');box.className='m-orders';
-  for(const r of rs){const o=c.owners[r.to],lab=`${NODES[r.to].name} \u00b7 ${r.t?r.t+' turn'+(r.t>1?'s':''):'this turn'}`+(r.wait!==null&&r.wait+1<r.t?` (wait 1 turn: ${r.wait+1})`:'')+(o!==fl.f?` \u00b7 ${FACTIONS[o].adj}, defence ${Math.round(defPow(c,r.to))}`:'');
+  for(const r of rs){const o=c.owners[r.to],lab=`${NODES[r.to].name} \u00b7 ${r.t?r.t+' turn'+(r.t>1?'s':''):'this turn'}`+(r.wait+1<r.t?` (wait a turn: ${r.wait+1})`:'')+(o!==fl.f?` \u00b7 ${FACTIONS[o].adj}, defence ${Math.round(defPow(c,r.to))}`:'');
    const b=btn(lab,()=>{fl.order=fl.order===r.to?null:r.to;fl.auto=false;c.sel=r.to;refreshMap()},fl.order===r.to?'on':'ghost');box.append(b)}
+  box.append(btn(more?'Show fewer destinations':`Show all ${all.length} destinations`,()=>{c.moreRoutes=more?null:fl.id;drawSide()},'ghost'));
   box.append(btn('Hold here',()=>{fl.order=null;fl.auto=false;refreshMap()},!fl.order&&!fl.auto?'on':'ghost'));
   if(role==='grand')box.append(btn(fl.auto?'AI admirals run this fleet (tap to take over)':'Hand this fleet to the AI admirals',()=>{fl.auto=!fl.auto;fl.order=null;refreshMap()},fl.auto?'on':'ghost'));
-  info.append(box,txt('p','Tap a world with a dashed circle on the map to send the fleet there. Moves happen when you end the turn.','note'));
+  box.append(btn('Done: deselect this fleet',()=>{c.selF=null;c.focus='world';refreshMap()},'ghost'));
+  info.append(box,txt('p','Or tap any world on the map: the labels show turns to get there (w = if you wait a turn). Moves happen when you end the turn.','note'));
   const yard=isYard(fl.at)&&c.owners[fl.at]===fl.f,grand=role==='grand',purse=grand?'treasury':'scrap',money=()=>grand?c.cred[c.fac]:c.scrap,pay=n=>{if(grand)c.cred[c.fac]-=n;else c.scrap-=n};
   if(yard){info.append(txt('h3',`Shipyard at ${NODES[fl.at].name} (pays from ${purse}: ${money()})`));const bx=document.createElement('div');bx.className='m-orders';
    for(const k of['corvette','frigate','destroyer','arsenal','cruiser']){if(k==='cruiser'&&rankOf(c)<3)continue;bx.append(btn(`Add a ${CLS[k].name.toLowerCase()}: ${SHIP_COST[k]}`,()=>{pay(SHIP_COST[k]);fl.ships.push(newShip(c,fl.f,k));refreshMap()},'ghost',fl.ships.length>=FLEET_MAX||money()<SHIP_COST[k]))}
-   for(const k in UPG){const lv=fl.up[k];bx.append(btn(lv>=2?`${UPG[k].name}: max`:`${UPG[k].name} ${lv+1}: ${UPG_COST[lv]} (${UPG[k].tip})`,()=>{pay(UPG_COST[lv]);fl.up[k]++;refreshMap()},'ghost',lv>=2||money()<UPG_COST[lv]))}
+   for(const k in UPG){const lv=upg(fl,k),mx=UPG[k].max,cost=upgCost(k,lv);bx.append(btn(lv>=mx?`${UPG[k].name}: ${mx>1?'max':'fitted'}`:`${UPG[k].name}${mx>1?' '+(lv+1):''}: ${cost} (${UPG[k].tip})`,()=>{pay(cost);fl.up[k]=lv+1;refreshMap()},'ghost',lv>=mx||money()<cost))}
    info.append(bx,txt('p',`Fleets hold up to ${FLEET_MAX} ships. Docked at your own worlds they repair each turn, faster at a shipyard.`,'note'))}
   else info.append(txt('p','New ships and upgrades are bought at your shipyard worlds (capitals, Luna Yards, Miranda Dark, Triton Deep).','note'))}}
 function worldPanel(c,id,info,btn,chip,row){const n=NODES[id],o=c.owners[id],F=FACTIONS[o],role=roleOf(c);info.append(txt('h3',n.name));
  const own=txt('p','');const ob=txt('b',F.name);ob.style.color=F.css;own.append(o===c.fac?'Held by your navy, ':'Held by the ',ob,` \u00b7 garrison ${c.gar[id]} of ${capOf(id)}`+(c.def[id]?` \u00b7 ${c.def[id]} station${c.def[id]>1?'s':''}`:'')+` \u00b7 ${incomeOf(id)} credits a turn`+(isYard(id)?' \u00b7 shipyard':''));info.append(own);
- if(n.note)info.append(txt('p',n.note,'note'));info.append(txt('p',laneNotes(c,id),'note'));
+ if(n.note)info.append(txt('p',n.note,'note'));{const pf=selFleet(c);if(pf&&pf.f===c.fac&&pf.at&&pf.at!==id){const t=travelTurns(c,pf,pf.at,id,c.turn),w=travelTurns(c,pf,pf.at,id,c.turn+1);info.append(txt('p',`${pf.name} could reach it in ${t?t+' turn'+(t>1?'s':''):'this turn'}`+(w+1<t?`, or ${w+1} if it waits a turn for the orbits`:'')+'.','note'))}}
  const here=docked(c,id);if(here.length){info.append(txt('h3','Fleets here'));info.append(row('',here.map(fl=>chip(`${fl.name} \u00b7 ${FACTIONS[fl.f].adj} \u00b7 ${fl.ships.length+(fl.pl?1:0)}`,FACTIONS[fl.f].css,c.selF===fl.id,()=>{c.selF=fl.id;c.focus='fleet';refreshMap()})))) }
- const inc=c.fleets.filter(x=>x.tr&&x.tr.to===id);if(inc.length){info.append(txt('h3','On the way here'));info.append(row('',inc.map(fl=>chip(`${FACTIONS[fl.f].adj} ${fl.name} \u00b7 ${fl.ships.length} \u00b7 ${max(0,fl.tr.arr-c.turn)}t`,FACTIONS[fl.f].css,c.selF===fl.id,()=>{c.selF=fl.id;c.focus='fleet';refreshMap()}))))}
+ const inc=c.fleets.filter(x=>x.tr&&x.tr.to===id&&targetKnown(c,x,c.fac));if(inc.length){info.append(txt('h3','On the way here'));info.append(row('',inc.map(fl=>chip(`${FACTIONS[fl.f].adj} ${fl.name} \u00b7 ${fl.ships.length} \u00b7 ${max(0,fl.tr.arr-c.turn)}t`,FACTIONS[fl.f].css,c.selF===fl.id,()=>{c.selF=fl.id;c.focus='fleet';refreshMap()}))))}
  info.append(txt('p',`Defence strength ${Math.round(defPow(c,id))}.`,'note'));
  if(role==='grand'&&o===c.fac&&!c.pending){const cr=c.cred[c.fac],bx=document.createElement('div');bx.className='m-orders';info.append(txt('h3',`Defences (treasury ${cr})`));
   bx.append(btn(`Fortify: garrison +1 for ${FORT_COST}`,()=>{c.cred[c.fac]-=FORT_COST;c.gar[id]++;refreshMap()},'ghost',c.gar[id]>=capOf(id)||cr<FORT_COST));

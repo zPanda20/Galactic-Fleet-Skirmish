@@ -63,8 +63,9 @@ const FLEET_MAX=8,SPEED=90,START_CRED=300;
 const POW={corvette:1,frigate:2,destroyer:4,arsenal:4,cruiser:8,player:6,garrison:2,station:4};
 const isYard=id=>!!(NODES[id].home||NODES[id].yard);
 const incomeOf=id=>NODES[id].home?60:NODES[id].ruin?15:30;
-const UPG={armour:{name:'Armour',tip:'+20% hull per level'},guns:{name:'Weapons',tip:'+20% damage per level'},engines:{name:'Engines',tip:'+25% travel speed per level'}};
-const UPG_COST=[150,300];
+const UPG={armour:{name:'Armour',tip:'+20% hull per level',max:2},guns:{name:'Weapons',tip:'+20% damage per level',max:2},engines:{name:'Engines',tip:'+25% travel speed per level',max:2},stealth:{name:'Stealth drive',tip:'unseen by other factions while travelling',max:1}};
+const UPG_COST=[150,300],STEALTH_COST=350,upgCost=(k,lv)=>k==='stealth'?STEALTH_COST:UPG_COST[lv];
+const upg=(fl,k)=>(fl.up&&fl.up[k])||0;
 const CARDS={reinf:{name:'Reinforcements',cost:160,tip:'Two extra frigates fight on your side for one battle'},sabot:{name:'Sabotage',cost:140,tip:'Enemy ships start one battle at 70% hull'},bulwark:{name:'Bulwark',cost:120,tip:'A defending garrison fights two levels stronger for one battle'}};
 const FORT_COST=90,STATION_COST=220,STATION_MAX=2,NEW_FLEET=['frigate','corvette'];
 const FLEET_NAMES=['First','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth','Ninth','Tenth','Eleventh','Twelfth','Thirteenth','Fourteenth'];
@@ -79,21 +80,69 @@ const aiRuns=(c,fl)=>!commands(c,fl)||fl.auto;
 function genName(c,f){const p=PREFIX[f]||'',n=SHIP_NAMES[Math.floor(random()*SHIP_NAMES.length)];return `${p} ${n}`}
 function newShip(c,f,k){return{kind:k,name:genName(c,f),hp:shipMax(k,f)}}
 function addFleet(c,f,at,kinds){const n=c.fleets.filter(x=>x.f===f).length+(c.fnum[f]||0);c.fnum[f]=(c.fnum[f]||0)+1;
- const fl={id:'F'+(c.nid++),f,name:`${FLEET_NAMES[(c.fnum[f]-1)%FLEET_NAMES.length]} Fleet`,ships:kinds.map(k=>newShip(c,f,k)),up:{armour:0,guns:0,engines:0},at,tr:null,order:null,auto:false};
- c.fleets.push(fl);return fl}
+ const fl={cmd:null,id:'F'+(c.nid++),f,name:`${FLEET_NAMES[(c.fnum[f]-1)%FLEET_NAMES.length]} Fleet`,ships:kinds.map(k=>newShip(c,f,k)),up:{armour:0,guns:0,engines:0,stealth:f==='morningstar'?1:0},at,tr:null,order:null,auto:false};
+ c.fleets.push(fl);if(c.chars&&!fl.pl)assignCmd(c,fl);markFlag(fl);return fl}
 function fleetPow(c,fl){let p=0;for(const s of fl.ships)p+=POW[s.kind]*clamp(s.hp/shipMax(s.kind,fl.f),.1,1);if(fl.pl)p+=POW.player*clamp(c.hull/CLS.player.hp,.2,1);return p*(1+.2*fl.up.armour)*(1+.2*fl.up.guns)}
 const fleetHp=(c,fl)=>{let a=0,b=0;for(const s of fl.ships){a+=s.hp;b+=shipMax(s.kind,fl.f)}if(fl.pl){a+=c.hull;b+=CLS.player.hp}return b?a/b:1};
 function defPow(c,id){const o=c.owners[id];let p=c.gar[id]*POW.garrison+c.def[id]*POW.station*1.5;for(const fl of c.fleets)if(fl.at===id&&fl.f===o)p+=fleetPow(c,fl);return p}
-const inbound=(c,id,notF)=>c.fleets.filter(x=>x.tr&&x.tr.to===id&&x.f!==notF);
+const inbound=(c,id,notF)=>c.fleets.filter(x=>x.tr&&x.tr.to===id&&x.f!==notF&&targetKnown(c,x,notF));
 const docked=(c,id)=>c.fleets.filter(x=>x.at===id);
 /* about one turn per 90 units of orbit for the hops between neighbours, and the long hauls stretch out to six */
-function travelTurns(c,fl,from,to,turn){if(sysOf(from)===sysOf(to))return 0;const[a,b]=bodyPos(from,turn),[x,y]=bodyPos(to,turn),d=hypot(a-x,b-y)/(1+.25*(fl?fl.up.engines:0));return clamp(d<=270?Math.ceil(d/SPEED):3+Math.ceil((d-270)/200),1,6)}
+const distTurns=(d,fl)=>{d/=1+.25*(fl?upg(fl,'engines'):0);return clamp(d<=270?Math.ceil(d/SPEED):3+Math.ceil((d-270)/180),1,8)};
+function travelTurns(c,fl,from,to,turn){if(sysOf(from)===sysOf(to))return 0;const[a,b]=bodyPos(from,turn),[x,y]=bodyPos(to,turn);return distTurns(hypot(a-x,b-y),fl)}
+/* where a fleet really is: at its world, or partway along its path between where it left from and where it is going */
+function truePos(c,fl,turn){if(fl.at)return bodyPos(fl.at,turn);const T=fl.tr,sp=max(1,T.arr-T.dep),p=clamp((turn-T.dep)/sp,0,1),[a,b]=T.fx!==undefined?[T.fx,T.fy]:bodyPos(T.from,T.dep),[x,y]=bodyPos(T.to,T.arr);return[a+(x-a)*p,b+(y-b)*p]}
+/* other factions see a travelling fleet (unless it has a stealth drive), but learn where it is going only once it has
+   been underway 3 turns or is within 2 turns of arriving */
+const seenBy=(c,fl,f)=>fl.f===f||!fl.tr||!upg(fl,'stealth');
+const targetKnown=(c,fl,f)=>fl.f===f||!fl.tr||seenBy(c,fl,f)&&(c.turn-fl.tr.dep>=3||fl.tr.arr-c.turn<=2);
 /* where a docked fleet can go this turn, how long it takes, and how long it would take if it waited a turn */
-function routes(c,fl){if(!fl.at)return[];const now=lanesAt(c.turn).adj[fl.at],nx=lanesAt(c.turn+1).adj[fl.at];
- return now.map(to=>({to,t:travelTurns(c,fl,fl.at,to,c.turn),wait:nx.includes(to)?travelTurns(c,fl,fl.at,to,c.turn+1):null}))}
+function routes(c,fl){if(!fl.at)return[];return Object.keys(NODES).filter(id=>id!==fl.at).map(to=>({to,t:travelTurns(c,fl,fl.at,to,c.turn),wait:travelTurns(c,fl,fl.at,to,c.turn+1)}))}
 const held=(c,f)=>Object.keys(c.owners).filter(id=>c.owners[id]===f).length;
 const alive=(c,f)=>held(c,f)>0||c.fleets.some(x=>x.f===f);
 
+/* ---------- commanders: every faction is led by the same named Grand Admiral at the start of every campaign ---------- */
+const LEADERS={
+ terran:[['ga_terran','Admiral of the Line','Margaret Okonkwo-Hale'],['adm_terran_1','Vice Admiral','Thomas Achterberg'],['adm_terran_2','Rear Admiral','Priya Raman-Cole']],
+ ares:[['ga_ares','Fleet Admiral','Darius Kade'],['adm_ares_1','Admiral','Lysa Varro'],['adm_ares_2','Admiral','Marek Doul']],
+ jovian:[['ga_jovian','Admiral','Ingrid Halvorsen-Mbeki'],['adm_jovian_1','Admiral','Kofi Lindqvist-Asante'],['adm_jovian_2','Admiral','Aiko Rennard']],
+ kronos:[['ga_kronos','Executive Admiral','Cassius Vell'],['adm_kronos_1','Executive Admiral','Mireille Dufort'],['adm_kronos_2','Executive Admiral','Bastian Krell']],
+ morningstar:[['ga_morningstar','The Morning Admiral','Seren Varnaud'],['adm_morningstar_1','Lantern Six','Ilan Voss'],['adm_morningstar_2','The Second Veil','Corin Ashe']],
+ belt:[['ga_belt','Warlord','Mags "Rustmother" Kettering'],['adm_belt_1','Warlord','Rook Halloran'],['adm_belt_2','Warlord','"Saint" Dimitra Kos']]};
+const GEN_FIRST=['Amara','Jonas','Leila','Tomasz','Yuki','Rafael','Nadia','Oren','Sofia','Kwame','Ines','Arjun','Hana','Mateo','Freya','Idris','Lucia','Dmitri','Zara','Emeka','Mira','Callum','Anouk','Tariq','Signe','Paulo','Wen','Esi','Viktor','Rosa'];
+const GEN_LAST=['Okafor','Lindgren','Haddad','Novak','Tanaka','Moreau','Castillo','Mensah','Ivanova','Brennan','Sato','Abara','Kowalski','Reyes','Ahmadi','Nkemelu','Delacroix','Petrov','Silva','Osei','Kaur','Varga','Holm','Mbatha','Quinn','Ferreira','Iqbal','Aalto','Duarte','Yoon'];
+const BELT_NICK=['Patch','Grin','Old Iron','Six','Ghost','Spanner','Lucky','Ash','Bones','Red'];
+const charName=ch=>`${ch.title} ${ch.name}`;
+function genChar(c,f,kind){const id='g'+(c.nid++),R=()=>random(),fn=GEN_FIRST[Math.floor(R()*GEN_FIRST.length)],ln=GEN_LAST[Math.floor(R()*GEN_LAST.length)],
+  nm=f==='belt'&&R()<.5?`"${BELT_NICK[Math.floor(R()*BELT_NICK.length)]}" ${ln}`:`${fn} ${ln}`,title=kind==='cap'?'Captain':(RANK_NAMES[f]||RANK_NAMES.jovian)[3];
+ c.chars[id]={id,f,title,name:nm,img:`gen_${kind}_${f}_${String(1+Math.floor(R()*(kind==='cap'?10:6))).padStart(2,'0')}`,alive:true};return id}
+function initLeaders(c){if(c.chars)return;c.chars={};c.lead={};c.reserve={};
+ for(const f in LEADERS){const L=LEADERS[f].map(([img,title,name])=>{c.chars[img]={id:img,f,title,name,img,alive:true,named:true};return img});c.lead[f]={ga:L[0],line:L.slice(1)};c.reserve[f]=[]}
+ if(c.floor>=4){const g=c.chars[c.lead[c.fac].ga];g.player=true}
+ for(const f of FAC_IDS){const fls=c.fleets.filter(x=>x.f===f&&!x.pl),ld=c.lead[f],pool=(c.chars[ld.ga].player?[]:[ld.ga]).concat(ld.line);
+  fls.forEach((fl,i)=>{fl.cmd=pool[i]||genChar(c,f,'adm')})}
+ const pf=playerFleet(c);if(pf)pf.cmd=c.floor>=4?c.lead[c.fac].ga:null;
+ for(const fl of c.fleets)markFlag(fl)}
+/* the commander rides in the fleet's biggest ship */
+function markFlag(fl){for(const s of fl.ships)delete s.flag;if(!fl.ships.length)return;let b=fl.ships[0];for(const s of fl.ships)if(POW[s.kind]>POW[b.kind])b=s;b.flag=true}
+function assignCmd(c,fl){if(fl.pl||fl.cmd&&c.chars[fl.cmd]&&c.chars[fl.cmd].alive)return;const r=c.reserve[fl.f]||[];let id=null;while(r.length&&!id){const x=r.shift();if(c.chars[x]&&c.chars[x].alive)id=x}fl.cmd=id||genChar(c,fl.f,'adm');markFlag(fl)}
+/* a commander falls: their fleet gets a new one, and a fallen Grand Admiral is succeeded by the next in line */
+function killChar(c,id,where,news){const ch=c.chars&&c.chars[id];if(!ch||!ch.alive||ch.player)return;ch.alive=false;ch.died=c.turn;const f=ch.f,ld=c.lead[f],F=FACTIONS[f];
+ for(const fl of c.fleets)if(fl.cmd===id)fl.cmd=null;
+ if(ld.ga!==id){news.push(`${F.adj} ${charName(ch)} was killed ${where}.`);for(const fl of c.fleets)if(fl.f===f)assignCmd(c,fl);return}
+ let next=null;while(ld.line.length&&!next){const x=ld.line.shift();if(c.chars[x].alive)next=x}if(!next)next=genChar(c,f,'adm');const nc=c.chars[next];nc.title=(RANK_NAMES[f]||RANK_NAMES.jovian)[4];ld.ga=next;
+ const gf=c.fleets.find(fl=>fl.f===f&&!fl.pl&&!fl.cmd)||c.fleets.filter(fl=>fl.f===f&&!fl.pl).sort((a,b)=>fleetPow(c,b)-fleetPow(c,a))[0];
+ if(gf){const old=c.fleets.find(fl=>fl.cmd===next);if(old&&old!==gf)old.cmd=null;gf.cmd=next;markFlag(gf)}for(const fl of c.fleets)if(fl.f===f)assignCmd(c,fl);
+ news.push(`${F.name}: ${charName(ch)} fell ${where}. ${charName(nc)} now leads the ${F.name}.`);
+ if(f===c.fac&&roleOf(c)!=='grand'){const r=rankOf(c),m=meritOf(c),a=RANK_AT[r],b=RANK_AT[r+1]||a+1,prog=(m-a)/(b-a),p=prog>=.5?.75:.25;
+  if(r<4&&random()<p){c.floor=r+1;news.push(`In the shake-up after ${ch.name}'s death you are promoted to ${rankName(c,r+1)}: ${RANK_UNLOCK[r+1]}.`);checkRoles(c,news)}}}
+/* you reach Grand Admiral: the sitting one retires and hands you the war */
+function checkRoles(c,news){if(!c.lead)return;const ld=c.lead[c.fac],ga=c.chars[ld.ga];if(roleOf(c)!=='grand'||ga.player||ld.youGA)return;ld.youGA=true;
+ ga.alive=true;ga.retired=c.turn;for(const fl of c.fleets)if(fl.cmd===ga.id)fl.cmd=null;for(const fl of c.fleets)if(fl.f===c.fac)assignCmd(c,fl);
+ news.push(`${charName(ga)} retires and hands you command of the whole ${FACTIONS[c.fac].name} war effort.`)}
+/* losing the flagship usually kills its commander; a Grand Admiral's escort gets them off more often than not */
+function commanderDeaths(c,fls,where,news){for(const fl of fls){if(!fl.cmd)continue;const flag=fl.ships.find(s=>s.flag);if(fl.ships.length&&flag&&!flag.dead&&flag.hp>0)continue;const ch=c.chars[fl.cmd],ga=c.lead[fl.f].ga===fl.cmd,live=ga?.65:ch&&ch.named?.4:.15;
+ if(random()<live){if(ch&&(ga||ch.named))news.push(`${FACTIONS[fl.f].adj} ${charName(ch)} escaped the loss of the flagship ${where}.`);continue}killChar(c,fl.cmd,where,news)}}
 function newCampaign(fac,role){const owners={},gar={},def={},cred={},cards={};
  for(const id in NODES){owners[id]=NODES[id].f;gar[id]=NODES[id].home?4:NODES[id].ruin?1:2;def[id]=NODES[id].home?1:0}
  for(const f of FAC_IDS){cred[f]=START_CRED;cards[f]=[]}
@@ -104,9 +153,9 @@ function newCampaign(fac,role){const owners={},gar={},def={},cred={},cards={};
   addFleet(c,f,home,['destroyer','frigate','corvette','corvette']);
   const two=Object.keys(NODES).find(id=>NODES[id].f===f&&!NODES[id].home&&!NODES[id].ruin);if(two)addFleet(c,f,two,['frigate','corvette','corvette'])}
  {const home=Object.keys(NODES).find(id=>NODES[id].home&&NODES[id].f===fac),pf=addFleet(c,fac,home,['frigate','corvette','corvette']);pf.pl=true}
- c.selF=playerFleet(c).id;saveCampaign();return c}
+ initLeaders(c);c.selF=playerFleet(c).id;saveCampaign();return c}
 function saveCampaign(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(CAMP))}catch(e){}}
-function loadCampaign(){try{const c=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(c&&c.v===2&&c.owners&&FACTIONS[c.fac])return c}catch(e){}return null}
+function loadCampaign(){try{const c=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(c&&c.v===2&&c.owners&&FACTIONS[c.fac]){initLeaders(c);return c}}catch(e){}return null}
 
 /* ---------- faction AI: spending and orders ---------- */
 const DOCTRINE={ares:['destroyer','frigate','corvette'],terran:['corvette','destroyer','frigate'],jovian:['arsenal','frigate','corvette'],kronos:['frigate','destroyer','corvette'],morningstar:['frigate','corvette','destroyer'],belt:['corvette','frigate','destroyer']};
@@ -117,14 +166,14 @@ function aiSpend(c,f){if(f===c.fac&&roleOf(c)==='grand')return;let cr=c.cred[f];
  if(fls.length<1+Math.floor(mine.length/2)&&yards.length&&cr>=260){const y=yards[Math.floor(random()*yards.length)];addFleet(c,f,y,NEW_FLEET);cr-=SHIP_COST.frigate+SHIP_COST.corvette}
  for(const fl of fls){if(!fl.at||!isYard(fl.at)||c.owners[fl.at]!==f||(commands(c,fl)&&!fl.auto))continue;
   while(fl.ships.length<FLEET_MAX){const k=pickKind(f,cr-120);if(!k)break;fl.ships.push(newShip(c,f,k));cr-=SHIP_COST[k]}}
- for(let n=0;n<3&&cr>500&&fls.length;n++){const fl=fls[Math.floor(random()*fls.length)],k=['armour','guns','engines'][Math.floor(random()*3)];if(fl.up[k]<2&&cr-UPG_COST[fl.up[k]]>250&&!(commands(c,fl)&&!fl.auto)){cr-=UPG_COST[fl.up[k]];fl.up[k]++}}
+ for(let n=0;n<3&&cr>500&&fls.length;n++){const fl=fls[Math.floor(random()*fls.length)],k=['armour','guns','engines','stealth'][Math.floor(random()*4)],lv=upg(fl,k);if(lv<UPG[k].max&&cr-upgCost(k,lv)>250&&!(commands(c,fl)&&!fl.auto)){cr-=upgCost(k,lv);fl.up[k]=lv+1}}
  if(cr>800){const w=mine.filter(id=>c.gar[id]<capOf(id));if(w.length){c.gar[w[Math.floor(random()*w.length)]]++;cr-=FORT_COST}}
  if(cr>750){const h=mine.find(id=>isYard(id)&&c.def[id]<STATION_MAX);if(h){c.def[h]++;cr-=STATION_COST}}
  if(cr>550&&c.cards[f].length<2){const k=Object.keys(CARDS)[Math.floor(random()*3)];c.cards[f].push(k);cr-=CARDS[k].cost}
  c.cred[f]=cr}
-function nearestOwn(c,f,from,yard){let best=null,bt=1e9;for(const id in NODES){if(c.owners[id]!==f||id===from||(yard&&!isYard(id)))continue;const t=travelTurns(c,null,from,id,c.turn)+(lanesAt(c.turn).adj[from].includes(id)?0:2);if(t<bt){bt=t;best=id}}return best}
+function nearestOwn(c,f,from,yard){let best=null,bt=1e9;for(const id in NODES){if(c.owners[id]!==f||id===from||(yard&&!isYard(id)))continue;const t=travelTurns(c,null,from,id,c.turn);if(t<bt){bt=t;best=id}}return best}
 /* two fleets of one faction at the same world can sail as one */
-function mergeFleets(c,a,b){a.ships.push(...b.ships);a.up={armour:min(a.up.armour,b.up.armour),guns:min(a.up.guns,b.up.guns),engines:min(a.up.engines,b.up.engines)};if(b.pl)a.pl=true;if(c.selF===b.id)c.selF=a.id;c.fleets=c.fleets.filter(x=>x!==b)}
+function mergeFleets(c,a,b){a.ships.push(...b.ships);a.up={armour:min(upg(a,'armour'),upg(b,'armour')),guns:min(upg(a,'guns'),upg(b,'guns')),engines:min(upg(a,'engines'),upg(b,'engines')),stealth:min(upg(a,'stealth'),upg(b,'stealth'))};if(c.lead&&b.cmd===c.lead[a.f].ga){if(a.cmd)c.reserve[a.f].push(a.cmd);a.cmd=b.cmd}else if(!a.cmd)a.cmd=b.cmd;else if(b.cmd)c.reserve[a.f].push(b.cmd);markFlag(a);if(b.pl)a.pl=true;if(c.selF===b.id)c.selF=a.id;c.fleets=c.fleets.filter(x=>x!==b)}
 function aiOrders(c,f){
  for(const a of c.fleets){if(a.f!==f||!a.at||!aiRuns(c,a))continue;for(const b of c.fleets){if(b===a||b.f!==f||b.at!==a.at||!aiRuns(c,b)||b.pl||a.ships.length+b.ships.length>FLEET_MAX)continue;mergeFleets(c,a,b);break}}
  for(const fl of c.fleets){if(fl.f!==f||!fl.at||!aiRuns(c,fl))continue;fl.order=null;if(random()<.15)continue;
@@ -138,17 +187,32 @@ function aiOrders(c,f){
    if(o!==f){const mates=c.fleets.filter(x=>x!==fl&&x.f===f&&(x.order===r.to||x.tr&&x.tr.to===r.to)).reduce((a,x)=>a+fleetPow(c,x),0),d=defPow(c,r.to)+inbound(c,r.to,f).reduce((a,x)=>a+fleetPow(c,x)*.5,0),ratio=(P+mates)/(d+1);
     if(ratio<(NODES[r.to].home?1.3:spear?.85:1.05))continue;const sc=min(ratio,3)*(NODES[r.to].home?1.5:1)*(o===c.fac&&f!==c.fac?1.15:1)/(1+r.t*(spear?.3:.6))*rnd(.8,1.2);if(sc>bs){bs=sc;best=r.to}}
    else{const inc=inbound(c,r.to,f).filter(x=>x.tr.arr>=c.turn+r.t-1),thr=inc.reduce((a,x)=>a+fleetPow(c,x),0),d=defPow(c,r.to);if(thr>d&&r.t<=3){const sc=1.6*min(thr/(d+1),3)/(1+r.t*.5);if(sc>bs){bs=sc;best=r.to}}}}
-  if(!best&&(fl.ships.length>=5||spear)&&fleetHp(c,fl)>.7){const frontier=id=>lanesAt(c.turn).adj[id].some(n=>c.owners[n]!==f);if(!frontier(at)||spear){let bt=spear?5:3;for(const r of rs)if(c.owners[r.to]===f&&frontier(r.to)&&r.t<bt&&!(spear&&frontier(at)&&r.t>1)){bt=r.t;best=r.to}}}
+  if(!best&&(fl.ships.length>=5||spear)&&fleetHp(c,fl)>.7){const frontier=id=>Object.keys(NODES).some(n=>c.owners[n]!==f&&travelTurns(c,null,id,n,c.turn)<=2);if(!frontier(at)||spear){let bt=spear?5:3;for(const r of rs)if(c.owners[r.to]===f&&frontier(r.to)&&r.t<bt&&!(spear&&frontier(at)&&r.t>1)){bt=r.t;best=r.to}}}
   if(best)fl.order=best}}
 
 /* ---------- a turn: everyone has given orders, now everything moves at once ---------- */
 function endTurn(c){if(c.over||c.pending)return;const news=[];
  for(const f of FAC_IDS)if(alive(c,f)){aiSpend(c,f);aiOrders(c,f)}
  {const p=playerFleet(c);if(p&&!commands(c,p)&&p.order){const r=routes(c,p).find(r=>r.to===p.order);news.push(`Command has ordered ${p.name}, with you aboard, to ${NODES[p.order].name}${r&&r.t?`: ${r.t} turn${r.t>1?'s':''} out`:' this turn'}.`)}}
+ const deep=resolveContacts(c,news);
  for(const fl of c.fleets)if(fl.at&&fl.order){const T=travelTurns(c,fl,fl.at,fl.order,c.turn);fl.tr={from:fl.at,to:fl.order,dep:c.turn,arr:c.turn+T};fl.at=null;fl.order=null}
  for(const fl of c.fleets)if(fl.tr&&fl.tr.arr<=c.turn){fl.at=fl.tr.to;fl.tr=null}
- c.news=news;c.pending={battles:findBattles(c)};for(const b of c.pending.battles){b.play=playable(c,b);b.must=b.must}
+ c.news=news;c.pending={battles:deep.concat(findBattles(c))};for(const b of c.pending.battles){b.play=playable(c,b);b.must=b.must}
  if(!c.pending.battles.some(b=>b.play))resolvePending(c);else saveCampaign()}
+/* ---------- contacts in deep space: two hostile fleets close to each other while travelling ---------- */
+const CONTACT_RANGE=80;
+function findContacts(c){const out=[],tr=c.fleets.filter(x=>x.tr&&x.tr.arr>c.turn);
+ for(let i=0;i<tr.length;i++)for(let j=i+1;j<tr.length;j++){const a=tr[i],b=tr[j];if(a.f===b.f||!seenBy(c,a,b.f)&&!seenBy(c,b,a.f))continue;const[ax,ay]=truePos(c,a,c.turn),[bx,by]=truePos(c,b,c.turn);if(hypot(ax-bx,ay-by)<=CONTACT_RANGE)out.push({a:a.id,b:b.id,pick:{}})}return out}
+function aiStance(c,me,them){if(!seenBy(c,them,me.f))return'avoid';const r=fleetPow(c,me)/max(1,fleetPow(c,them));return r>=(me.pl?1:1.25)?'engage':'avoid'}
+function stanceOf(c,k,fl,other){return commands(c,fl)&&!fl.auto?(k.pick[fl.id]||'avoid'):aiStance(c,fl,other)}
+function resolveContacts(c,news){const out=[];for(const k of c.contacts||[]){const a=fleetById(c,k.a),b=fleetById(c,k.b);if(!a||!b||!a.tr||!b.tr)continue;
+  let sa=stanceOf(c,k,a,b),sb=stanceOf(c,k,b,a);if(!seenBy(c,a,b.f))sb=sa;if(!seenBy(c,b,a.f))sa=sb;
+  if(sa==='engage'&&sb==='engage'){out.push({deep:true,node:null,fls:[a.id,b.id],sides:[{f:a.f,fl:[a.id]},{f:b.f,fl:[b.id]}],done:false});continue}
+  if(sa==='engage'||sb==='engage'){const run=sa==='engage'?b:a,chase=run===a?b:a,d=random()<.5-.15*upg(run,'engines')?2:1;run.tr.arr+=d;
+   if(run.f===c.fac||chase.f===c.fac)news.push(`${FACTIONS[run.f].adj} ${run.name} turned away from the ${FACTIONS[chase.f].adj} ${chase.name} and lost ${d} turn${d>1?'s':''} on its way.`)}}
+ c.contacts=[];return out}
+const deepSides=(c,b)=>b.sides.map(s=>({f:s.f,fl:s.fl.filter(id=>{const f=fleetById(c,id);return f&&f.tr})})).filter(s=>s.fl.length);
+const battleName=b=>b.deep?'deep space':NODES[b.node].name;
 function sidesAt(c,id){const by={};for(const fl of c.fleets)if(fl.at===id&&(fl.ships.length||fl.pl))(by[fl.f]=by[fl.f]||[]).push(fl.id);
  const own=c.owners[id],fs=Object.keys(by);if(!fs.some(f=>f!==own))return null;const sides=fs.map(f=>({f,fl:by[f]}));if(!by[own])sides.push({f:own,fl:[]});return sides}
 function findBattles(c){const out=[];for(const id in NODES){const s=sidesAt(c,id);if(s&&s.length>1)out.push({node:id,sides:s,done:false})}return out}
@@ -159,8 +223,10 @@ function finishTurn(c){const news=c.news||[];
  for(const fl of c.fleets)if(fl.at&&c.owners[fl.at]===fl.f){const k=isYard(fl.at)?.4:.15;for(const s of fl.ships)s.hp=min(shipMax(s.kind,fl.f),s.hp+shipMax(s.kind,fl.f)*k)}
  if(c.turn%3===0)for(const id in c.gar)c.gar[id]=min(capOf(id),c.gar[id]+1);
  if(roleOf(c)==='admiral')c.scrap+=30;
+ if(c.lead){for(const fl of c.fleets)assignCmd(c,fl);checkRoles(c,news)}
  c.pending=null;c.turn++;
- for(const fl of c.fleets)if(fl.tr&&fl.f!==c.fac&&c.owners[fl.tr.to]===c.fac){const t=fl.tr.arr-c.turn;news.push(`${FACTIONS[fl.f].adj} ${fl.name} (${fl.ships.length} ship${fl.ships.length===1?'':'s'}) is heading for ${NODES[fl.tr.to].name}: ${t<=0?'arrives this turn':`${t} turn${t>1?'s':''} out`}.`)}
+ for(const fl of c.fleets)if(fl.tr&&fl.f!==c.fac&&c.owners[fl.tr.to]===c.fac&&targetKnown(c,fl,c.fac)){const t=fl.tr.arr-c.turn;news.push(`${FACTIONS[fl.f].adj} ${fl.name} (${fl.ships.length} ship${fl.ships.length===1?'':'s'}) is heading for ${NODES[fl.tr.to].name}: ${t<=0?'arrives this turn':`${t} turn${t>1?'s':''} out`}.`)}
+ c.contacts=findContacts(c);for(const k of c.contacts){const a=fleetById(c,k.a),b=fleetById(c,k.b),me=a.f===c.fac?a:b.f===c.fac?b:null;if(me){const o=me===a?b:a;news.push(seenBy(c,o,c.fac)?`${me.name} is close to the ${FACTIONS[o.f].adj} ${o.name} in deep space: engage or slip past.`:`${me.name} has a hidden fleet close by in deep space.`)}}
  c.knownDead=c.knownDead||{};for(const f of FAC_IDS)if(f!==c.fac&&!c.knownDead[f]&&!alive(c,f)){c.knownDead[f]=1;news.push(`The ${FACTIONS[f].name} has been driven from the system.`)}
  c.news=news.length?news:['A quiet turn across the system.'];
  if(held(c,c.fac)>=WIN_HOLD)c.over='won';else if(!held(c,c.fac))c.over='lost';saveCampaign()}
@@ -168,10 +234,12 @@ function finishTurn(c){const news=c.news||[];
 /* ---------- a battle no one is flying in: strength, upgrades, garrisons and cards decide it ---------- */
 function useCard(c,f,k){const h=c.cards[f]||[],i=h.indexOf(k);if(i<0)return false;h.splice(i,1);return true}
 function prune(c){for(const fl of c.fleets)fl.ships=fl.ships.filter(s=>!s.dead&&s.hp>0&&!s.temp);c.fleets=c.fleets.filter(fl=>fl.ships.length||fl.pl)}
-function retreat(c,fl,from){let best=null,bt=1e9;for(const to of lanesAt(c.turn).adj[from]||[]){if(c.owners[to]!==fl.f)continue;const t=travelTurns(c,fl,from,to,c.turn);if(t<bt){bt=t;best=to}}
- if(!best)best=nearestOwn(c,fl.f,from,false);if(!best){if(!fl.pl)fl.ships=[];return}const T=max(1,travelTurns(c,fl,from,best,c.turn));fl.at=null;fl.order=null;fl.tr={from,to:best,dep:c.turn,arr:c.turn+T}}
-function autoBattle(c,b){const id=b.node,own=c.owners[id],N=NODES[id].name,sides=[];b.done=true;
- const live=sidesAt(c,id);if(!live)return;
+function retreat(c,fl,from){const best=nearestOwn(c,fl.f,from,false);if(!best){if(!fl.pl)fl.ships=[];return}const T=max(1,travelTurns(c,fl,from,best,c.turn));fl.at=null;fl.order=null;fl.tr={from,to:best,dep:c.turn,arr:c.turn+T}}
+/* a fleet beaten in deep space turns for the nearest friendly world from where it is */
+function retreatFromSpace(c,fl){const[x,y]=truePos(c,fl,c.turn);let best=null,bt=1e9;for(const id in NODES){if(c.owners[id]!==fl.f)continue;const[a,b]=bodyPos(id,c.turn),t=distTurns(hypot(a-x,b-y),fl);if(t<bt){bt=t;best=id}}
+ if(!best){if(!fl.pl)fl.ships=[];return}fl.tr={from:fl.tr?fl.tr.from:best,fx:x,fy:y,to:best,dep:c.turn,arr:c.turn+bt}}
+function autoBattle(c,b){const id=b.node,own=b.deep?null:c.owners[id],N=b.deep?'deep space':NODES[id].name,sides=[];b.done=true;
+ const live=b.deep?deepSides(c,b):sidesAt(c,id);if(!live||live.length<2)return;
  for(const sd of live){const fls=sd.fl.map(i=>fleetById(c,i)).filter(Boolean),u=[];
   for(const fl of fls){const am=1+.2*fl.up.armour,gm=1+.2*fl.up.guns;for(const s of fl.ships){const mx=shipMax(s.kind,fl.f);u.push({s,mx,pow:POW[s.kind]*gm,hp:POW[s.kind]*am*s.hp/mx,max:POW[s.kind]*am})}
    if(fl.pl)u.push({pl:1,pow:POW.player*gm,hp:POW.player*am*clamp(c.hull/CLS.player.hp,.2,1),max:POW.player*am})}
@@ -186,15 +254,17 @@ function autoBattle(c,b){const id=b.node,own=c.owners[id],N=NODES[id].name,sides
  const lv=sides.filter(s=>powOf(s)>0);let win=lv.length===1?lv[0]:lv.find(s=>s.f===own)||lv.sort((a,b)=>powOf(b)-powOf(a))[0]||null;
  for(const sd of sides)for(const x of sd.u){if(x.s){if(x.hp<=x.max*.04)x.s.dead=true;else x.s.hp=x.mx*x.hp/x.max}if(x.pl)c.hull=x.hp>0?max(1,Math.round(CLS.player.hp*x.hp/x.max)):Math.round(CLS.player.hp*.35)}
  const ownSide=sides.find(s=>s.f===own);if(ownSide){c.gar[id]=max(1,ownSide.u.filter(x=>x.gar&&x.hp>0).length);c.def[id]=ownSide.u.filter(x=>x.st&&x.hp>0).length}
+ {const dn=[];commanderDeaths(c,[].concat(...sides.map(s=>s.fls)),b.deep?'in deep space':'at '+N,dn);b.deaths=dn}
  prune(c);
  const names=sides.map(s=>FACTIONS[s.f].adj),lost=sides.map(s=>s.u.filter(x=>x.s&&x.s.dead).length);
  let line;
- if(win&&win.f!==own){c.owners[id]=win.f;c.gar[id]=1;c.def[id]=0;line=`${FACTIONS[win.f].name} took ${N} from the ${FACTIONS[own].name}`}
+ if(b.deep)line=win?`the ${FACTIONS[win.f].name} won`:'both sides broke off';
+ else if(win&&win.f!==own){c.owners[id]=win.f;c.gar[id]=1;c.def[id]=0;line=`${FACTIONS[win.f].name} took ${N} from the ${FACTIONS[own].name}`}
  else line=win?`${N} held for the ${FACTIONS[own].name}`:`${N} was left in ruins`;
- for(const sd of sides)if(!win||sd.f!==win.f)for(const fl of sd.fls)if(c.fleets.includes(fl)&&fl.at===id)retreat(c,fl,id);
+ for(const sd of sides)if(!win||sd.f!==win.f)for(const fl of sd.fls)if(c.fleets.includes(fl)){if(b.deep&&fl.tr)retreatFromSpace(c,fl);else if(fl.at===id)retreat(c,fl,id)}
  const who=sides.length>2?`${sides.length}-way battle`:'Battle';
  b.result=`${who} at ${N} (${names.join(' vs ')}): ${line}.`+(lost.some(n=>n)?` Ships lost: ${sides.map((s,i)=>lost[i]?`${FACTIONS[s.f].adj} ${lost[i]}`:'').filter(Boolean).join(', ')}.`:'');
- (c.news=c.news||[]).push(b.result)}
+ (c.news=c.news||[]).push(b.result,...b.deaths)}
 
 /* old single-battle helpers the HUD still uses for the briefing text */
 const COMPS=[[1.6,{corvette:3}],[2.2,{frigate:1,corvette:3}],[2.8,{frigate:2,corvette:2}],[3.4,{destroyer:1,frigate:2}],[4,{destroyer:2,corvette:3}],[4.8,{cruiser:1,corvette:2}],[99,{cruiser:1,destroyer:1,frigate:1}]];
@@ -215,36 +285,39 @@ function sideShips(c,sd,id,own,bonus){const out=[];
 function spawnAllies(list,fid,label){const P=S.flag;if(!P||!list.length)return;list.forEach((e,i)=>{const a=P.ang+PI/2*(i%2?1:-1)+(i>>1)*.35,x=P.x+sin(a)*(150+i*14),z=P.z+cos(a)*(150+i*14),
   rec=e.rec||{kind:e.kind,name:e.name||`${FACTIONS[fid].adj} ${CLS[e.kind].name.toLowerCase()}`,hp:shipMax(e.kind,fid),temp:true},s=spawnAlly(rec,fid,x,z,P.ang);applyUp(s,e.up,e.arm);s.vx=P.vx;s.vz=P.vz});
  if(label)setTimeout(()=>toast(label,2.6),2000)}
-function startFleetBattle(bi,card){const c=CAMP,b=c.pending&&c.pending.battles[bi];if(!b)return;const id=b.node,own=c.owners[id],live=sidesAt(c,id);if(!live){b.done=true;openMap();return}
+function startFleetBattle(bi,card){const c=CAMP,b=c.pending&&c.pending.battles[bi];if(!b)return;const id=b.node,own=b.deep?null:c.owners[id],live=b.deep?deepSides(c,b):sidesAt(c,id);if(!live||live.length<2){b.done=true;openMap();return}
  if(card&&!useCard(c,c.fac,card))card=null;
  const mine=live.find(s=>s.f===c.fac)||{f:c.fac,fl:[]},foes=live.filter(s=>s.f!==c.fac).map(sd=>({sd,list:sideShips(c,sd,id,own,sd.f===own&&useCard(c,sd.f,'bulwark')?2:0)})).sort((a,b)=>powList(b.list)-powList(a.list));
  const N=clamp(Math.ceil(powList(foes[0].list)/7),1,4),split=l=>{const w=Array.from({length:N},()=>[]),s=l.slice().sort((a,b)=>POW[a.kind]-POW[b.kind]);s.forEach((e,i)=>w[Math.floor(i*N/s.length)].push(e));return w};
- WAVES=split(foes[0].list).map((list,i)=>({name:`${NODES[id].name}: ${own===c.fac?'holding action':'assault'} ${i+1}`,f:foes[0].sd.f,list,g:countKinds(list)}));
+ WAVES=split(foes[0].list).map((list,i)=>({name:b.deep?`Deep space: engagement ${i+1}`:`${NODES[id].name}: ${own===c.fac?'holding action':'assault'} ${i+1}`,f:foes[0].sd.f,list,g:countKinds(list)}));
  foes.slice(1).forEach((fo,k)=>split(fo.list).forEach((l,i)=>{if(l.length)(WAVES[i].extra=WAVES[i].extra||[]).push({f:fo.sd.f,list:l,g:countKinds(l),team:2+k})}));
- WARB={bi,node:id,foes,card,mine:mine.fl.slice()};c.battle={node:id,bi,mode:own===c.fac?'defend':'attack',f:foes[0].sd.f};saveCampaign();
- S.mode='campaign';S.load={...c.load};setArena(NODES[id]);newGame();S.sabot=card==='sabot';S.scrap=c.scrap;S.player.hp=min(S.player.maxHp,c.hull);
- const pf=playerFleet(c);if(pf&&pf.at===id){spawnSquadron(c);for(const s of S.ships)if(s.ally&&s.rec&&pf.ships.includes(s.rec))applyUp(s,pf.up)}
+ WARB={bi,node:id,deep:!!b.deep,foes,card,mine:mine.fl.slice()};c.battle={node:id,bi,deep:!!b.deep,mode:own===c.fac?'defend':'attack',f:foes[0].sd.f};saveCampaign();
+ S.mode='campaign';S.load={...c.load};setArena(b.deep?{deep:1}:NODES[id]);newGame();S.sabot=card==='sabot';S.scrap=c.scrap;S.player.hp=min(S.player.maxHp,c.hull);
+ const pf=playerFleet(c);if(pf&&(b.deep?mine.fl.includes(pf.id):pf.at===id)){spawnSquadron(c);for(const s of S.ships)if(s.ally&&s.rec&&pf.ships.includes(s.rec))applyUp(s,pf.up)}
  for(const fid of mine.fl){const fl=fleetById(c,fid);if(fl&&!fl.pl)spawnAllies(fl.ships.map(r=>({kind:r.kind,rec:r,up:fl.up})),c.fac,`${fl.name} is fighting beside you`)}
  if(own===c.fac)spawnAllies(garrisonShips(c.gar[id]+(card==='bulwark'?2:0)).map(k=>({kind:k})).concat(Array.from({length:c.def[id]},()=>({kind:'destroyer',arm:1.5,name:`${NODES[id].name} station`}))),c.fac,`${NODES[id].name} garrison joins the defence`);
  if(card==='reinf')spawnAllies([{kind:'frigate'},{kind:'frigate'}],c.fac,'Reinforcements have arrived')}
 function startSkirmish(){S.mode='skirmish';WAVES=SKIRMISH_WAVES;setArena(null);newGame()}
 function leaveBattle(){clearWorld();S.player=null;S.flag=null;S.view='captain';S.sel=[];S.state='title';S.paused=false;S.cine=null;S.fb=null;S.sabot=false;document.body.classList.remove('ingame','sawfx');$('banner').style.opacity=0}
 /* outcome: 'won' | 'lost' (ship disabled) | 'retreat' */
-function battleOver(outcome){const c=CAMP,b=c.battle,W=WARB;if(!b||!W){leaveBattle();openMap();return}const P=S.flag||S.player,n=NODES[b.node],bt=c.pending&&c.pending.battles[b.bi],r0=rankOf(c),own=c.owners[b.node];
+function battleOver(outcome){const c=CAMP,b=c.battle,W=WARB;if(!b||!W){leaveBattle();openMap();return}const P=S.flag||S.player,n=b.deep?{name:'deep space',home:0}:NODES[b.node],bt=c.pending&&c.pending.battles[b.bi],r0=rankOf(c),own=b.deep?null:c.owners[b.node];
  c.rec=c.rec||{taken:0,held:0,clean:0,big:0};c.rec.big+=S.bigKills||0;if(outcome==='won'&&P.hp>P.maxHp*.5)c.rec.clean++;if(outcome==='won')c.rec[own===c.fac?'held':'taken']++;
  for(const s of [...S.ships,...(S.gone||[])])if(s.ally&&s.rec&&!s.rec.dead&&!s.dead)s.rec.hp=max(1,Math.round(s.hp/(s.armMul||1)));
  for(const fo of W.foes)for(const e of fo.list){const s=e.spawned;if(outcome==='won'){if(e.ship)e.ship.dead=true;continue}if(!s)continue;if(e.ship){if(s.dead)e.ship.dead=true;else e.ship.hp=shipMax(e.ship.kind,fo.sd.f)*clamp(s.hp/s.maxHp,.05,1)}}
- if(own!==c.fac&&outcome!=='won'){const fo=W.foes.find(x=>x.sd.f===own);if(fo){const ok=e=>!e.spawned||!e.spawned.dead;c.gar[b.node]=max(1,Math.ceil(fo.list.filter(e=>e.gar&&ok(e)).length/2));c.def[b.node]=fo.list.filter(e=>e.st&&ok(e)).length}}
- const lost=[];for(const fl of c.fleets)if(fl.f===c.fac)for(const r of fl.ships)if(r.dead&&!r.temp)lost.push(r.name);
+if(!b.deep&&own!==c.fac&&outcome!=='won'){const fo=W.foes.find(x=>x.sd.f===own);if(fo){const ok=e=>!e.spawned||!e.spawned.dead;c.gar[b.node]=max(1,Math.ceil(fo.list.filter(e=>e.gar&&ok(e)).length/2));c.def[b.node]=fo.list.filter(e=>e.st&&ok(e)).length}}
+ const lost=[],dn=[];for(const fl of c.fleets)if(fl.f===c.fac)for(const r of fl.ships)if(r.dead&&!r.temp)lost.push(r.name);
+ commanderDeaths(c,W.foes.map(fo=>fo.sd.fl).flat().concat(W.mine).map(i=>fleetById(c,i)).filter(Boolean),b.deep?'in deep space':'at '+n.name,dn);
  c.kills+=S.kills;c.earned+=S.earned||0;c.battles++;c.load={...S.load};
  c.hull=outcome==='lost'?Math.round(CLS.player.hp*.35):clamp(Math.round(P.hp),1,CLS.player.hp);c.scrap=outcome==='lost'?Math.floor(S.scrap*.7):S.scrap;
  prune(c);let head,body;
- if(outcome==='won'){c.won++;if(own!==c.fac){const prize=40+20*(NODES[b.node].home?4:2);c.owners[b.node]=c.fac;c.gar[b.node]=1;c.def[b.node]=0;c.scrap+=prize;head=`${n.name} taken`;body=`Every hostile ship at ${n.name} is gone and it flies your colours. Prize money: ${prize} scrap.`}
+ if(outcome==='won'&&b.deep){c.won++;head='Victory in deep space';body='The enemy fleet was destroyed in open space.'}
+ else if(outcome==='won'){c.won++;if(own!==c.fac){const prize=40+20*(NODES[b.node].home?4:2);c.owners[b.node]=c.fac;c.gar[b.node]=1;c.def[b.node]=0;c.scrap+=prize;head=`${n.name} taken`;body=`Every hostile ship at ${n.name} is gone and it flies your colours. Prize money: ${prize} scrap.`}
   else{head=`${n.name} held`;body=`Every hostile fleet at ${n.name} was destroyed.`}}
+ else if(b.deep){for(const fid of W.mine){const fl=fleetById(c,fid);if(fl&&fl.tr)retreatFromSpace(c,fl)}head=outcome==='retreat'?'Broke off in deep space':'Disabled in deep space';body='Your fleet turned for the nearest friendly world.'}
  else{for(const fid of W.mine){const fl=fleetById(c,fid);if(fl&&fl.at===b.node)retreat(c,fl,b.node)}
   const rest={node:b.node,sides:[]};autoBattle(c,rest);head=outcome==='retreat'?`Withdrew from ${n.name}`:`Disabled at ${n.name}`;
   body=(outcome==='retreat'?'You pulled your ships out. ':'Your ship was disabled and towed clear, and your fleet fell back. ')+(rest.result?'The others fought on. '+rest.result:'')}
- if(lost.length)body+=` Lost: ${lost.join(', ')}.`;
+ if(lost.length)body+=` Lost: ${lost.join(', ')}.`;if(dn.length){body+=' '+dn.join(' ');(c.news=c.news||[]).push(...dn)}checkRoles(c,c.news=c.news||[]);
  if(bt){bt.done=true;bt.result=`${head}.`;(c.news=c.news||[]).push(`${head}.`)}
  c.battle=null;WARB=null;if(!(c.pending&&c.pending.battles.some(x=>!x.done&&x.play)))resolvePending(c);
  const r1=rankOf(c);if(r1>r0)body+=` Promoted to ${rankName(c,r1)}: ${RANK_UNLOCK[r1]}.`;saveCampaign();leaveBattle();showResult(head,body,outcome)}

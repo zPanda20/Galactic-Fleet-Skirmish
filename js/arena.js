@@ -4,6 +4,7 @@
    field: what floats around it, sky: the parent body hanging below the battle plane. */
 const ARENAS={
  skirmish:{r:160,g:1,style:'rock',col:['#4a4f59','#12141c'],atmo:0x1e74c8,ak:.14,field:'rocks'},
+ deep:{r:46,g:.25,style:'rock',col:['#5a5248','#1c1a18'],atmo:0x30405a,ak:.02,field:'sparse',lumpy:1},
  mercury:{r:120,g:.7,style:'rock',col:['#77716a','#2c2824'],atmo:0xffd38a,ak:.06,field:'sparse',sun:1},
  venus:{r:310,g:1.7,style:'cloud',col:['#c9b37c','#a07a40'],atmo:0xffe2a0,ak:.2,field:'station'},
  earth:{r:300,g:1.8,style:'earth',col:['#1d4f8c','#3f7a3a'],atmo:0x6fb8ff,ak:.3,field:'station',sky:'luna'},
@@ -67,7 +68,7 @@ function buildDebris(kind){for(const d of debris)scene.remove(d.m);debris.length
 /* swap the world under the battle */
 let skyBody=null,ringMesh=null,sunGlow=null,curArena='';
 const texCache={},SKIRMISH_TEX=moon.material.map;
-function setArena(n){const id=n?Object.keys(NODES).find(k=>NODES[k]===n)||'skirmish':'skirmish',A=ARENAS[id]||ARENAS.skirmish;if(id===curArena)return;curArena=id;
+function setArena(n){const id=n&&n.deep?'deep':n?Object.keys(NODES).find(k=>NODES[k]===n)||'skirmish':'skirmish',A=ARENAS[id]||ARENAS.skirmish;if(id===curArena)return;curArena=id;
  MR=A.r;GM=1.2e6*A.g*(A.r/160)**.5;
  if(!texCache[id])texCache[id]=id==='skirmish'?SKIRMISH_TEX:paintBody(A,id.length*131+7);moon.material.map=texCache[id];moon.material.color.setHex({cloud:0x8a8a8a,ice:0xa8a8a8,haze:0xb4b4b4,earth:0xc8c8c8}[A.style]||0xffffff);moon.material.needsUpdate=true;
  moon.scale.set(MR/160*(A.lumpy?1.18:1),MR/160*(A.lumpy?.82:1),MR/160);atmo.scale.setScalar(MR/160*(1+A.ak*.3));atmo.material.color.setHex(A.atmo);atmo.material.opacity=min(.4,A.ak+.04);
