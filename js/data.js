@@ -12,12 +12,25 @@ function partGeo(p){const t=p[0].toLowerCase();let g;
  else{const n=p[7]||4;g=new THREE.CylinderGeometry(p[1],p[2],p[3],n,1);if(n===4)g.rotateY(PI/4);g.rotateX(PI/2)}return g}
 /* parts: [type,a,b,c,x,y,z,extra]. b box(w,h,len) | f tapered prism(rFront,rBack,len,sides) | c upright cylinder(rTop,rBot,h,sides) | x extruded hull(points[[x,z]],height,bevel)
    UPPER CASE = detail, drawn with dimmer edges | l light box(w,h,len,colour) | g engine glow(radius, flame, x, y, z) */
-function buildModel(parts,col,engCol){if(engCol===undefined)engCol=col;const g=new THREE.Group(),em=new THREE.LineBasicMaterial({color:col}),ed=new THREE.LineBasicMaterial({color:new THREE.Color(col).multiplyScalar(.45)}),list=[],glows=[],flames=[];
+/* faction paint: a tinted hull, and two accent colours for painted plates and trim (part index 9: 'a' or 'b') */
+const PAL={
+ ares:{fill:0x3a1a12,acc:0xe8b04a,accFill:0x5a3410,acc2:0xff3a1e,acc2Fill:0x5c1208},
+ morningstar:{fill:0x22172e,acc:0xb48cff,accFill:0x2e1f52,acc2:0xffe6a0,acc2Fill:0x4a3a18},
+ kronos:{fill:0x1e2838,acc:0x3d8bd9,accFill:0x1c3a62,acc2:0xffcf3a,acc2Fill:0x4a3c0c},
+ jovian:{fill:0x0e2e26,acc:0xffd040,accFill:0x4a3c08,acc2:0x9ff7ff,acc2Fill:0x123c44},
+ terran:{fill:0x1a2440,acc:0xeef2fa,accFill:0x48546c,acc2:0xe04848,acc2Fill:0x4c1418},
+ belt:{fill:0x30261a,acc:0xff7a30,accFill:0x5a2a10,acc2:0xd8d0b8,acc2Fill:0x3c3830}};
+const MAT_CACHE={};
+const fillMat=c=>MAT_CACHE['f'+c]||(MAT_CACHE['f'+c]=new THREE.MeshLambertMaterial({color:c,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
+const lineMat=c=>MAT_CACHE['l'+c]||(MAT_CACHE['l'+c]=new THREE.LineBasicMaterial({color:c}));
+function buildModel(parts,col,engCol,pal,lv){if(engCol===undefined)engCol=col;const g=new THREE.Group(),em=new THREE.LineBasicMaterial({color:col}),ed=new THREE.LineBasicMaterial({color:new THREE.Color(col).multiplyScalar(.45)}),list=[],glows=[],flames=[];
+ const hullFill=pal?fillMat(pal.fill):FILL;
  for(const p of parts){const t=p[0],pg=new THREE.Group();pg.position.set(p[4],p[5],p[6]);if(p[8])pg.rotation.y=p[8];g.add(pg);
   if(t==='l'){pg.add(new THREE.Mesh(new THREE.BoxGeometry(p[1],p[2],p[3]),new THREE.MeshBasicMaterial({color:p[7]||0xffffff})));continue}
   if(t==='g'){pg.position.set(p[3],p[4],p[5]);const m=new THREE.Mesh(GLOW_GEO,new THREE.MeshBasicMaterial({color:engCol,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));m.scale.setScalar(p[1]);pg.add(m);glows.push({m,r:p[1]});
    if(p[2]){const f=new THREE.Mesh(FLAME_GEO,new THREE.MeshBasicMaterial({color:engCol,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));f.scale.set(p[1]*.85,p[1]*.85,4);pg.add(f);flames.push({m:f,r:p[1]})}continue}
-  const geo=partGeo(p);pg.add(new THREE.Mesh(geo,FILL),new THREE.LineSegments(new THREE.EdgesGeometry(geo,20),t===t.toLowerCase()?em:ed));list.push(pg)}
+  const geo=partGeo(p),ac=pal&&p[9],A=ac==='a'?[lv||pal.acc,pal.accFill]:ac==='b'?[pal.acc2,pal.acc2Fill]:null;
+  pg.add(new THREE.Mesh(geo,A?fillMat(A[1]):hullFill),new THREE.LineSegments(new THREE.EdgesGeometry(geo,20),A?lineMat(A[0]):t===t.toLowerCase()?em:ed));list.push(pg)}
  return{g,list,em,ed,col:new THREE.Color(col),glows,flames}}
 const mir=pts=>pts.map(([x,z])=>[-x,z]).reverse();
 const WIN=0xbffcff,WARM=0xffc890;

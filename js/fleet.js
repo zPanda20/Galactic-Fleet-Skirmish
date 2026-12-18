@@ -14,7 +14,7 @@ function newShipName(c){const used=new Set(fleetOf(c).map(s=>s.name));const pool
 
 /* allies in battle */
 function spawnAlly(rec,fid,x,z,ang){const f=FACTIONS[fid],base=factionClass(rec.kind,fid),c={...base,name:rec.name,col:ALLY_COL,scrap:0,thrust:base.acc*1.4,rev:base.acc*.7,strafe:base.acc*.5,rot:base.rot};
- const m=buildModel(shipDesign(rec.kind,fid).parts,ALLY_COL,0x49e8ff);m.g.position.set(x,0,z);scene.add(m.g);
+ const m=buildModel(shipDesign(rec.kind,fid).parts,ALLY_COL,0x49e8ff,PAL[fid]);m.g.position.set(x,0,z);scene.add(m.g);
  const s={kind:rec.kind,c,team:0,fac:fid,ally:true,rec,x,z,vx:0,vz:0,ang,av:0,hp:min(c.hp,rec.hp),maxHp:c.hp,r:c.r,m,cd:{},flash:0,dead:false,orbit:random()<.5?1:-1,ot:rnd(4,9),charge:0,burst:0,bt:0,pdcT:0,pdcI:0,hitT:0,aimx:0,aimz:0,order:{type:'engage'}};
  for(const k in c.w)s.cd[k]=rnd(.5,2);S.ships.push(s);return s}
 function spawnSquadron(c){const P=S.flag,docked=fleetOf(c).filter(r=>r.hp<factionClass(r.kind,c.fac).hp*.3),list=fleetOf(c).filter(r=>!docked.includes(r));if(docked.length)setTimeout(()=>toast(`${docked.map(r=>r.name).join(', ')} too damaged to sail: repair at refit`,3),2800);list.forEach((rec,i)=>{const a=P.ang+PI+(i-(list.length-1)/2)*.5,x=P.x+sin(a)*110,z=P.z+cos(a)*110;const s=spawnAlly(rec,c.fac,x,z,P.ang);s.vx=P.vx;s.vz=P.vz})}

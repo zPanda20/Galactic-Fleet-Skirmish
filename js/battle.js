@@ -20,7 +20,7 @@ function factionClass(kind,fid){const b=CLS[kind],f=FACTIONS[fid];if(!f)return b
  return c}
 function spawnShip(kind,x,z,ang,team,fid){const f=team?FACTIONS[fid]:null,c=f?factionClass(kind,fid):CLS[kind];
  const pd=kind==='player'&&FACTIONS[S.pfac]?shipDesign('player',S.pfac):null;
- const m=kind==='saw'?buildSaw():f&&DESIGNS[fid]&&HULL_LEN[kind]?buildModel(shipDesign(kind,fid,{livery:S.livery}).parts,f.col,f.cold?0x8a6a34:HOSTILE_ENG):pd?buildModel(pd.parts,C.player):buildModel(MODELS[kind],team?(c.col||C.enemy):C.player);m.g.position.set(x,0,z);scene.add(m.g);
+ const m=kind==='saw'?buildSaw():f&&DESIGNS[fid]&&HULL_LEN[kind]?buildModel(shipDesign(kind,fid,{livery:S.livery}).parts,f.col,f.cold?0x8a6a34:HOSTILE_ENG,PAL[fid],fid==='kronos'?S.livery:0):pd?buildModel(pd.parts,C.player,undefined,PAL[S.pfac]):buildModel(MODELS[kind],team?(c.col||C.enemy):C.player);m.g.position.set(x,0,z);scene.add(m.g);
  const s={kind,c,team,fac:f?fid:null,x,z,vx:0,vz:0,ang,av:0,hp:c.hp,maxHp:c.hp,r:c.r,m,cd:{},flash:0,dead:false,orbit:random()<.5?1:-1,ot:rnd(4,9),charge:0,burst:0,bt:0,pdcT:0,pdcI:0,hitT:0,aimx:0,aimz:0,top:pd?pd.top:5};
  if(c.w)for(const k in c.w)s.cd[k]=rnd(1.2,c.w[k].every+1);S.ships.push(s);return s}
 function addTurret(s){const t=buildModel([['c',2.6,3,1.4,0,0,0,10],['b',3.4,1.6,5,0,.9,1.2],['B',.6,.6,14,-.7,1,9],['B',.6,.6,14,.7,1,9],['b',2.6,1.2,1.6,0,1,16.2],['l',.4,.3,1.2,0,1.9,1,WIN]],0x9ff4ff);t.g.position.set(0,(s.top||4.8)+.7,2);s.m.g.add(t.g);s.turret=t.g;for(const p of t.list)s.m.list.push(p)}

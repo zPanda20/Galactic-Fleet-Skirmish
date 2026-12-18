@@ -6,38 +6,38 @@
    Ares spear, Morningstar faceted wedge, Kronos Accord modules, Jovian launch-cell flanks, Terran ram brick, Belt asteroid hulk.
    Parts: [type,a,b,c,x,y,z,extra,rotY]. Lower case = main edges, UPPER = detail edges. See buildModel in core.js. */
 const HULL_LEN={corvette:22,frigate:30,destroyer:42,arsenal:38,cruiser:62,player:50};
-const HULL_R={ares:.95,morningstar:1,kronos:1,jovian:1.12,terran:1.08,belt:1.12};
+const HULL_R={ares:.95,morningstar:1,kronos:1.08,jovian:1.15,terran:1.08,belt:1.12};
 const KINDS=['corvette','frigate','destroyer','arsenal','cruiser','player'];
 function seeded(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 const mirrorX=pts=>pts.map(([x,z])=>[-x,z]).reverse();
 const sym=half=>half.concat(mirrorX(half));
 const symN=half=>half.concat(mirrorX(half.slice(1)));
 function bell(P,x,z,r,len,sides){P.push(['f',r*.55,r,len,x,0,z-len/2,sides||12],['g',r*.78,1,x,0,z-len-.2])}
+const A=(p,a)=>{while(p.length<9)p.push(0);p.push(a);return p};
 function pdc(P,x,y,z,r){r=r||1.1;P.push(['C',r,r*1.15,.8,x,y,z,8],['B',.28,.28,r*2,x,y+.35,z+r])}
 
 const DESIGNS={
-/* Ares Hegemony: the leanest. A heavy spear around the spinal railgun, red-oxide radiator fins at the stern, precise plating with red bands */
-ares(k){const L=HULL_LEN[k],P=[],w={corvette:2.4,frigate:2.9,destroyer:3.5,arsenal:3.6,cruiser:5,player:3.8}[k],h=w*.95,t=-L/2,n=L/2;
- const s0=t+2.2,s1=s0+L*.17,b0=n-L*.2;
- P.push(['x',sym([[w*.9,s1],[w,s1+L*.06],[w,b0-L*.05],[w*.82,b0]]),h,.3,0,0,0]);
- P.push(['b',w*2.3,h*1.15,s1-s0,0,0,(s0+s1)/2]);
- bell(P,0,s0,w*.85,L*.07);if(k==='cruiser'||k==='player'){bell(P,-w*.75,s0,w*.5,L*.05);bell(P,w*.75,s0,w*.5,L*.05)}
- for(const sd of[-1,1])P.push(['X',[[sd*w*1.15,s0+L*.02],[sd*(w*1.15+L*.13),s0+L*.05],[sd*(w*1.15+L*.13),s0+L*.11],[sd*w*1.15,s0+L*.15]],.35,.1,0,0,0]);
- P.push(['f',.25,w*.82,L*.2,0,0,n-L*.1,6]);
- P.push(['B',.75,.75,L*.2,0,h*.15,n+L*.02],['l',.55,.55,.5,0,h*.15,n+L*.12+.3,0xffd2b0]);
- for(const z of[t+L*.47,t+L*.5])P.push(['l',w*2+.15,.3,.7,0,h/2+.05,z,0xff5a3c]);
- P.push(['b',w*1.1,h*.45,L*.13,0,h*.62,t+L*.62],['l',w*.8,.25,.35,0,h*.86,t+L*.69,0xffd2b0]);
- P.push(['B',w*1.2,h*.3,L*.32,0,-h*.6,t+L*.55]);
- pdc(P,-w*.8,h*.55,t+L*.38);pdc(P,w*.8,h*.55,t+L*.38);if(L>=38){pdc(P,-w*.7,h*.55,n-L*.27);pdc(P,w*.7,h*.55,n-L*.27)}
- if(k==='frigate'||k==='cruiser')for(const sd of[-1,1])P.push(['b',w*.7,h*.6,L*.22,sd*(w+w*.4),0,t+L*.55],['B',.3,.3,L*.12,sd*(w+w*.4),h*.2,t+L*.7]);
- if(k==='cruiser')for(const sd of[-1,1])for(const z of[.42,.6])P.push(['c',w*.45,w*.5,.9,sd*(w+w*.4),h*.4,t+L*z,8],['B',w*1.2,.4,.4,sd*(w+w*1.2),h*.55,t+L*z]);
- if(k==='arsenal')for(const sd of[-1,1]){P.push(['b',w*.9,h*.9,L*.36,sd*(w+w*.5),0,t+L*.52]);for(let i=0;i<3;i++)P.push(['l',w*.7,.25,.35,sd*(w+w*.5),h*.48,t+L*(.4+i*.1),0xff8a50])}
+/* Ares Hegemony: the leanest. A needle hull around the spinal railgun, which runs far past the bow, with big swept-back
+   wings at the stern and small canards forward: from above, an arrow. Red oxide with brass trim and red bands */
+ares(k){const L=HULL_LEN[k],P=[],w={corvette:2,frigate:2.4,destroyer:2.9,arsenal:3,cruiser:4.2,player:3.2}[k],h=w*1.05,t=-L/2,n=L/2,ws={corvette:.3,frigate:.32,destroyer:.34,arsenal:.36,cruiser:.36,player:.34}[k]*L;
+ P.push(['x',sym([[w*.7,t+1.5],[w,t+L*.22],[w,n-L*.3],[w*.55,n-L*.08],[w*.25,n]]),h,.3,0,0,0]);
+ P.push(['b',w*1.5,h*1.2,L*.16,0,0,t+L*.1]);bell(P,0,t+L*.02,w*.8,L*.07);if(L>=38)for(const sd of[-1,1])bell(P,sd*w*.9,t+L*.04,w*.45,L*.05);
+ for(const sd of[-1,1]){P.push(A(['x',sd<0?mirrorX([[w*.8,t+L*.46],[w+ws,t+L*.04],[w+ws*.92,t-L*.02],[w*.8,t+L*.14]]):[[w*.8,t+L*.46],[w+ws,t+L*.04],[w+ws*.92,t-L*.02],[w*.8,t+L*.14]],.45,.08,0,-h*.05,0],'a'));
+  P.push(['l',ws*.5,.2,.55,sd*(w+ws*.62),.25,t+L*.1,0xff3a1e,sd*.55]);
+  P.push(A(['x',sd<0?mirrorX([[w*.7,n-L*.28],[w+L*.09,n-L*.36],[w+L*.09,n-L*.4],[w*.7,n-L*.38]]):[[w*.7,n-L*.28],[w+L*.09,n-L*.36],[w+L*.09,n-L*.4],[w*.7,n-L*.38]],.3,.05,0,0,0],'a'))}
+ P.push(A(['b',.32,h*1.5,L*.2,0,h*.95,t+L*.2],'b'));
+ P.push(A(['B',.9,.9,L*.34,0,h*.2,n+L*.05],'a'),['l',.6,.6,.5,0,h*.2,n+L*.22+.3,0xffd2b0]);
+ for(const z of[.52,.56])P.push(['l',w*2+.15,.3,.6,0,h/2+.05,t+L*z,0xff3a1e]);
+ P.push(['b',w*1.05,h*.45,L*.12,0,h*.65,t+L*.66],['l',w*.7,.25,.35,0,h*.9,t+L*.72,0xffd2b0]);
+ pdc(P,-w*.7,h*.55,t+L*.38);pdc(P,w*.7,h*.55,t+L*.38);if(L>=38){pdc(P,-w*.6,h*.55,n-L*.24);pdc(P,w*.6,h*.55,n-L*.24)}
+ if(k==='cruiser')for(const sd of[-1,1])P.push(A(['B',.55,.55,L*.3,sd*(w+ws*.45),.4,t+L*.28],'a'),['c',w*.35,w*.4,.8,sd*(w+ws*.45),.5,t+L*.16,8]);
+ if(k==='arsenal')for(const sd of[-1,1])for(let i=0;i<3;i++)P.push(A(['b',w*.6,h*.5,L*.07,sd*(w+ws*(.25+i*.18)),-h*.35,t+L*(.3-i*.06)],'b'));
  return{parts:P,top:h*.9}},
 /* Morningstar Network: lean and flat. A low faceted wedge with hidden radiators, a small cold drive and gold electronic-warfare seams */
 morningstar(k){const L=HULL_LEN[k],P=[],w={corvette:4.6,frigate:5.8,destroyer:7,arsenal:8,cruiser:12,player:7.2}[k],h=L*.065+.8,t=-L/2,n=L/2,wing=k==='cruiser'||k==='arsenal';
  const sh=n-L*.38,wd=t+L*.3;
  P.push(['x',symN([[0,n],[w*.55,sh],[w,wd],[w*.62,t+1.2],[w*.25,t]]),h,.25,0,0,0]);
- P.push(['x',symN([[0,n-L*.12],[w*.36,sh-L*.04],[w*.5,wd+L*.02],[w*.28,t+L*.12]]),h*.45,.12,0,h*.58,0]);
+ P.push(A(['x',symN([[0,n-L*.12],[w*.36,sh-L*.04],[w*.5,wd+L*.02],[w*.28,t+L*.12]]),h*.45,.12,0,h*.58,0],'a'));
  const seam=(x1,z1,x2,z2,y)=>{const len=hypot(x2-x1,z2-z1);P.push(['l',.22,.2,len,(x1+x2)/2,y,(z1+z2)/2,0xffd98a,atan2(x2-x1,z2-z1)])};
  for(const sd of[-1,1]){seam(0,n-.6,sd*w*.55,sh,h/2+.02);seam(sd*w*.55,sh,sd*w,wd,h/2+.02)}seam(0,n-L*.14,0,t+L*.2,h*.82);
  bell(P,0,t+.6,w*.12+.5,1.4,8);if(L>=38){bell(P,-w*.3,t+1.2,w*.08+.4,1.1,8);bell(P,w*.3,t+1.2,w*.08+.4,1.1,8)}
@@ -47,40 +47,48 @@ morningstar(k){const L=HULL_LEN[k],P=[],w={corvette:4.6,frigate:5.8,destroyer:7,
  if(wing){for(const sd of[-1,1])for(let i=0;i<(k==='arsenal'?4:2);i++)seam(sd*w*.25,t+L*(.32+i*.07),sd*w*.7,t+L*(.27+i*.07),h/2+.02);P.push(['b',w*.35,h*.5,L*.3,0,-h*.55,t+L*.45])}
  pdc(P,-w*.3,h*.55,t+L*.55,.8);pdc(P,w*.3,h*.55,t+L*.55,.8);
  return{parts:P,top:h*.9}},
-/* Kronos Defence Group: the old Accord standard. Identical modules with bolt-on hardpoints, a reactor block with radiator panels, and a livery stripe in the client's colour */
-kronos(k,o){const L=HULL_LEN[k],P=[],liv=(o&&o.livery)||0x3d8bd9,w={corvette:2.6,frigate:3,destroyer:3.4,arsenal:3.6,cruiser:5,player:3.6}[k],h=w*1.25,t=-L/2,n=L/2;
- const nm={corvette:1,frigate:2,destroyer:3,arsenal:3,cruiser:4,player:3}[k],s0=t+2,rl=L*.16,bl=L*.16,m0=s0+rl,mL=(n-bl-m0-(nm-1)*.6)/nm;
- P.push(['b',w*2.5,h*1.1,rl,0,0,s0+rl/2]);bell(P,0,s0,w*.9,L*.07);if(k==='cruiser'){bell(P,-w*.9,s0,w*.55,L*.05);bell(P,w*.9,s0,w*.55,L*.05)}
- for(const sd of[-1,1])P.push(['B',w*1.5,.3,rl*.85,sd*(w*1.25+w*.75),0,s0+rl/2],['B',w*.5,.5,.5,sd*(w*1.25+.25),0,s0+rl/2]);
- for(let i=0;i<nm;i++){const z=m0+mL/2+i*(mL+.6);P.push(['b',w*2,h,mL,0,0,z],['l',.5,.22,mL-.5,0,h/2+.08,z,liv]);for(const sd of[-1,1])P.push(['l',.22,.45,mL-.5,sd*(w+.06),0,z,liv]);
-  P.push(['B',w*.9,h*.35,mL*.32,(i%2?-1:1)*w*.35,h*.68,z+mL*.15]);if(k==='arsenal')for(const sd of[-1,1])P.push(['b',w*.8,h*.8,mL*.8,sd*(w+w*.45),0,z],['l',w*.6,.25,mL*.5,sd*(w+w*.45),h*.42,z,0xb8d4ff]);
-  if(k==='cruiser')for(const sd of[-1,1])P.push(['c',w*.32,w*.38,.8,sd*w*.55,h*.55,z,8],['B',w*1.1,.35,.35,sd*(w*.55+w*.5),h*.7,z])}
- P.push(['f',w*.45,w*1.05,bl,0,0,n-bl/2,4],['B',.6,.6,L*.12,0,0,n+L*.04],['l',.45,.45,.45,0,0,n+L*.1+.2,0xd8e8ff]);
- pdc(P,0,h*.55,m0+mL*.5,.9);if(nm>1)pdc(P,0,h*.55,n-bl-mL*.5,.9);
+/* Kronos Defence Group: the old Accord standard, built twice over. Two parallel strings of identical modules joined by
+   trusses, a bridge block slung between them and a drive on each hull: from above, a ladder. Steel white, client livery, yellow caps */
+kronos(k,o){const L=HULL_LEN[k],P=[],w={corvette:1.4,frigate:1.6,destroyer:1.9,arsenal:2,cruiser:2.7,player:2}[k],h=w*1.5,t=-L/2,n=L/2,gap=w*1.9,
+ nm={corvette:2,frigate:3,destroyer:4,arsenal:4,cruiser:5,player:4}[k],s0=t+L*.12,b0=n-L*.1,mL=(b0-s0-(nm-1)*.5)/nm;
+ for(const sd of[-1,1]){const x=sd*gap;
+  for(let i=0;i<nm;i++){const z=s0+mL/2+i*(mL+.5);P.push(['b',w*2,h,mL,x,0,z],A(['B',w*1.6,.25,mL*.8,x,h/2+.13,z],'a'))}
+  P.push(['b',w*2.2,h*1.1,L*.1,x,0,t+L*.07]);bell(P,x,t+L*.02,w*.75,L*.06);
+  P.push(A(['f',w*.5,w,L*.1,x,0,b0+L*.05,4],'b'),['l',.4,.4,.4,x,0,n+.3,0xd8e8ff])}
+ for(let i=0;i<=nm;i++){const z=s0+i*(mL+.5)-.25;P.push(['B',gap*2-w*2,.4,.4,0,h*.15,z],['B',gap*2-w*2,.4,.4,0,-h*.15,z])}
+ P.push(['b',gap*1.1,h*.8,L*.16,0,h*.15,n-L*.28],A(['B',gap*.9,.25,L*.1,0,h*.15+h*.4+.13,n-L*.28],'a'),['l',gap*.7,.25,.4,0,h*.15,n-L*.2+.2,0xd8e8ff]);
+ P.push(['b',gap*1.4,h*.7,L*.08,0,0,t+L*.13]);
+ pdc(P,-gap,h*.55,s0+mL*.5,.85);pdc(P,gap,h*.55,s0+mL*.5,.85);if(nm>2){pdc(P,-gap,h*.55,b0-mL*.5,.85);pdc(P,gap,h*.55,b0-mL*.5,.85)}
+ if(k==='arsenal')for(let i=0;i<nm-1;i++)P.push(['b',gap*.9,h*.5,mL*.6,0,-h*.1,s0+mL+i*(mL+.5)],['l',gap*.6,.22,mL*.3,0,h*.17,s0+mL+i*(mL+.5),0xb8d4ff]);
+ if(k==='cruiser')for(const sd of[-1,1])for(const z of[.35,.6])P.push(['c',w*.55,w*.65,.8,sd*gap,h*.55+.3,t+L*z,8],['B',w*1.6,.35,.35,sd*(gap+w*.9),h*.7,t+L*z]);
  return{parts:P,top:h*.85}},
-/* Jovian 4 Federation: broad. Tall flanks packed with launch cells, so every hull reads as a launcher before a warship; cruisers are carriers */
-jovian(k){const L=HULL_LEN[k],P=[],w={corvette:2.2,frigate:2.6,destroyer:3,arsenal:3.2,cruiser:4.2,player:3.2}[k],h=w*1.4,t=-L/2,n=L/2,carrier=k==='cruiser';
- const s0=t+2,rl=L*.16,c0=s0+rl+.4,c1=n-L*.2,cl=c1-c0,fw=w*({arsenal:1.25,cruiser:1.1}[k]||.95),fx=w*.6+fw/2;
- P.push(['b',w*1.2,h*.9,n-s0-L*.05,0,0,(s0+n-L*.05)/2]);P.push(['b',w*2.4,h*1.05,rl,0,0,s0+rl/2]);bell(P,0,s0,w*.85,L*.07);if(L>=38){bell(P,-w*.8,s0,w*.5,L*.05);bell(P,w*.8,s0,w*.5,L*.05)}
- for(const sd of[-1,1])P.push(['B',w*.9,h*.5,rl*.7,sd*(w*1.2+w*.45),0,s0+rl/2]);
- const rows=k==='corvette'?2:3,cols=clamp(Math.round(cl/4),2,7);
- for(const sd of[-1,1]){P.push(['b',fw,h*1.25,cl,sd*fx,0,(c0+c1)/2]);for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)P.push(['l',fw/rows*.55,.22,cl/cols*.5,sd*fx+(r-(rows-1)/2)*fw/rows,h*.63+.02,c0+cl*(c+.5)/cols,0xbff8ee])}
- if(k==='arsenal')for(const sd of[-1,1]){P.push(['b',fw*.8,h,cl*.7,sd*(fx+fw*.9),0,(c0+c1)/2]);for(let c=0;c<cols-1;c++)P.push(['l',fw*.45,.22,cl*.7/(cols-1)*.5,sd*(fx+fw*.9),h*.5+.02,c0+cl*.15+cl*.7*(c+.5)/(cols-1),0xbff8ee])}
- if(carrier){P.push(['b',fx*2+fw,.5,cl*.55,0,h*.75,(c0+c1)/2+cl*.1],['l',fx*1.4,.2,.5,0,h*.8+.25,c1-cl*.05,0x9ff7ff],['l',.3,.2,cl*.4,0,h*.8+.25,(c0+c1)/2+cl*.1,0x9ff7ff])}
- P.push(['x',sym([[w*.6,n-L*.2],[w*1.1,n-L*.17],[w*.35,n]]),h*.85,.2,0,0,0]);P.push(['B',.5,.5,L*.1,0,0,n+L*.02]);
- P.push(['b',w*.8,h*.4,L*.1,0,h*.65,s0+rl+L*.05]);pdc(P,0,h*.55,n-L*.24,.95);
- return{parts:P,top:h*.85}},
-/* Terran Commonwealth: chunky. An armoured, ribbed brick with a blunt ram bow, broadside turrets and a heavy drive. Built in bulk */
-terran(k){const L=HULL_LEN[k],P=[],w={corvette:3,frigate:3.6,destroyer:4.3,arsenal:4.4,cruiser:6.4,player:4.4}[k],h=w*1.3,t=-L/2,n=L/2;
- const s0=t+2,rl=L*.15,b0=n-L*.17,m0=s0+rl,mL=b0-m0;
- P.push(['b',w*1.7,h*.85,rl,0,0,s0+rl/2]);bell(P,0,s0,w*.9,L*.07);for(const sd of[-1,1])bell(P,sd*w*.85,s0+.4,w*.45,L*.05);
- P.push(['b',w*2,h,mL,0,0,m0+mL/2]);const ribs=clamp(Math.round(mL/5),2,8);for(let i=0;i<=ribs;i++)P.push(['B',w*2.12,h*1.08,.45,0,0,m0+mL*i/ribs]);
- P.push(['l',.5,.25,mL-.6,0,h/2+.08,m0+mL/2,0x5f8fe8]);for(const sd of[-1,1])P.push(['l',.22,.5,mL-.6,sd*(w+.08),0,m0+mL/2,0x5f8fe8]);
- P.push(['x',sym([[w,b0],[w*.85,b0+L*.09],[w*.62,n-.6]]),h*.9,.3,0,0,0],['b',w*1.5,h*.75,.9,0,0,n-.3]);
- const tur=k==='corvette'?1:k==='cruiser'?4:2;for(let i=0;i<tur;i++){const z=m0+mL*(i+.5)/tur;for(const sd of[-1,1])P.push(['c',w*.32,w*.38,.9,sd*w*.55,h/2+.35,z,8],['B',w*.9,.32,.32,sd*(w*.55+w*.45),h/2+.6,z-.3],['B',w*.9,.32,.32,sd*(w*.55+w*.45),h/2+.6,z+.3])}
- if(k==='arsenal')for(let i=0;i<4;i++)P.push(['l',w*1.2,.22,mL*.12,0,h/2+.1,m0+mL*(.15+i*.22),0xffc890]);
- if(k==='cruiser')for(const sd of[-1,1])P.push(['b',w*.6,h*.8,mL*.7,sd*(w+w*.3),0,m0+mL*.5]);
- P.push(['b',w*.9,h*.45,L*.1,0,h*.7,m0+mL*.15],['l',w*.7,.25,.35,0,h*.94,m0+mL*.2,0xffc890]);
+/* Jovian 4 Federation: broad and round-shouldered. A wide hexagonal shell whose whole back is a honeycomb of launch
+   cells, with a short prow and a row of drives: from above, a turtle shell. Sea green with sulphur-yellow cell hatches; cruisers carry a flight deck */
+jovian(k){const L=HULL_LEN[k],P=[],w={corvette:3.6,frigate:4.6,destroyer:6,arsenal:7,cruiser:9,player:6}[k],h={corvette:2.4,frigate:2.8,destroyer:3.4,arsenal:3.6,cruiser:4.6,player:3.4}[k],t=-L/2,n=L/2,carrier=k==='cruiser';
+ P.push(['x',symN([[0,n],[w*.45,n-L*.08],[w,n-L*.32],[w,t+L*.3],[w*.6,t+L*.06],[w*.4,t]]),h,.5,0,0,0]);
+ const dk=symN([[0,n-L*.14],[w*.7,n-L*.34],[w*.7,t+L*.3],[w*.35,t+L*.12]]);P.push(A(['x',dk,h*.35,.2,0,h*.55,0],'a'));
+ const z0=t+L*.2,z1=n-L*.32,rows=clamp(Math.round((z1-z0)/2.6),2,9);
+ if(!carrier)for(let r=0;r<rows;r++){const z=z0+(z1-z0)*(r+.5)/rows,half=w*.55*(1-.25*abs((r+.5)/rows-.55)),cols=max(1,Math.round(half/1.3));for(let c=-cols;c<=cols;c++){if(!c&&r%2)continue;P.push(['l',.8,.2,1.1,c*half/cols+(r%2?half/cols/2:0)*0,h*.92+.02,z,0xffd040])}}
+ else{P.push(['b',w*.9,.3,L*.62,0,h*.92+.15,t+L*.52],['l',.3,.12,L*.5,0,h*.92+.35,t+L*.52,0x9ff7ff]);for(let i=0;i<5;i++)P.push(['l',w*.6,.12,.3,0,h*.92+.35,t+L*(.3+i*.1),0x9ff7ff]);for(const sd of[-1,1])P.push(['b',w*.35,h*.6,L*.12,sd*w*.55,h,t+L*.75])}
+ for(const sd of[-1,1])P.push(A(['b',w*.25,h*.7,L*.3,sd*w*.98,0,0],'b'));
+ for(const x of(L>=38?[-w*.45,0,w*.45]:[-w*.3,w*.3]))bell(P,x,t+L*.03,w*.16+.4,L*.06);
+ P.push(['B',.5,.5,L*.1,0,0,n+L*.03]);pdc(P,-w*.6,h*.55,n-L*.3,.95);pdc(P,w*.6,h*.55,n-L*.3,.95);
+ if(k==='arsenal')for(const sd of[-1,1])P.push(['b',w*.35,h*.8,L*.4,sd*w*1.2,0,t+L*.45],A(['B',w*.3,.25,L*.36,sd*w*1.2,h*.42,t+L*.45],'a'));
+ return{parts:P,top:h*.95}},
+/* Terran Commonwealth: chunky. A long armoured, ribbed brick behind a wide hammerhead ram, with gun sponsons out on the
+   flanks and a triple drive: from above, a T. Navy blue with white plates and red ID bands. Built in bulk */
+terran(k){const L=HULL_LEN[k],P=[],w={corvette:2.2,frigate:2.6,destroyer:3.1,arsenal:3.2,cruiser:4.6,player:3.2}[k],h=w*1.5,t=-L/2,n=L/2;
+ const s0=t+2,rl=L*.15,b0=n-L*.14,m0=s0+rl,mL=b0-m0;
+ P.push(['b',w*2.2,h*1.05,rl,0,0,s0+rl/2]);bell(P,0,s0,w*.75,L*.07);for(const sd of[-1,1])bell(P,sd*w*.8,s0+.3,w*.5,L*.06);
+ P.push(['b',w*1.8,h*.9,mL,0,0,m0+mL/2]);const ribs=clamp(Math.round(mL/4.5),2,9);for(let i=0;i<=ribs;i++)P.push(['B',w*1.92,h*.98,.45,0,0,m0+mL*i/ribs]);
+ P.push(['b',w*1.2,h*.3,mL*.55,0,h*.6,m0+mL*.4]);
+ P.push(A(['b',w*4.4,h*1.1,L*.1,0,0,b0+L*.05],'a'),A(['x',sym([[w*2.2,b0+L*.1],[w*1.6,n],[w*.9,n+L*.02]]),h*.8,.25,0,0,0],'a'));
+ for(const sd of[-1,1])P.push(['l',.6,h*.7,L*.06,sd*w*2.18,0,b0+L*.05,0xe04848]);
+ P.push(['l',w*4.2,.3,.5,0,h*.56,b0+L*.02,0xe04848]);
+ const tur=k==='corvette'?1:k==='cruiser'?3:2;for(let i=0;i<tur;i++){const z=m0+mL*(i+.6)/(tur+.2);for(const sd of[-1,1])P.push(['b',w*.8,h*.6,L*.08,sd*(w*.9+w*.35),0,z],['c',w*.4,w*.45,.8,sd*(w*.9+w*.45),h*.3+.4,z,8],['B',w*1.2,.35,.35,sd*(w*.9+w*1.2),h*.3+.6,z])}
+ P.push(A(['B',w*.9,.25,mL*.3,0,h*.45+.13,m0+mL*.78],'a'));
+ if(k==='arsenal')for(let i=0;i<4;i++)P.push(['l',w*1.2,.22,mL*.1,0,h*.45+.1,m0+mL*(.1+i*.15),0xffc890]);
+ P.push(['b',w*.9,h*.45,L*.1,0,h*.8,m0+mL*.12],['l',w*.7,.25,.35,0,h*1.04,m0+mL*.17,0xffc890]);
  return{parts:P,top:h*.85}},
 /* Belt Free Clans: chunkiest and irregular. A hollowed asteroid with welded salvage plates, mismatched drives, a mass driver and a rust banner. No two classes alike */
 belt(k){const L=HULL_LEN[k],P=[],R=seeded(KINDS.indexOf(k)*977+31),w={corvette:4,frigate:5,destroyer:6.2,arsenal:6.6,cruiser:9,player:6.2}[k],t=-L/2,n=L/2,rng=(a,b)=>a+R()*(b-a);
