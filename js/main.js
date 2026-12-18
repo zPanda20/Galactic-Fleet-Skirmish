@@ -18,9 +18,10 @@ function frame(now){requestAnimationFrame(frame);const rdt=min(.05,(now-last)/10
 const WHITE=new THREE.Color(1,1,1);
 const FAC_SKIN={kronos:'Corporate contract dashboard. The alpha default',ares:'Red-oxide grid, merit and rank',terran:'War as paperwork, in triplicate',jovian:'Icy tracking screens for a whole battle',morningstar:'Gold glass, gothic frames and the Shroud',belt:'Taped-up salvage CRTs and spray paint'};
 try{S.pfac=localStorage.getItem('fleetAlphaFaction')}catch(e){}if(!FACTIONS[S.pfac])S.pfac='kronos';
+S.prole='captain';document.querySelectorAll('#rolepick input').forEach(i=>i.addEventListener('change',()=>{if(i.checked){S.prole=i.value;titleButtons()}}));
 {const box=$('facpick');for(const id of['kronos','ares','terran','jovian','morningstar','belt']){const f=FACTIONS[id],l=document.createElement('label'),i=document.createElement('input');i.type='radio';i.name='pfac';i.value=id;i.checked=id===S.pfac;
  const b=document.createElement('b');b.textContent=f.name;b.style.color=f.css;const sm=document.createElement('small');sm.textContent=FAC_SKIN[id];l.append(i,b,sm);box.appendChild(l);
  i.addEventListener('change',()=>{S.pfac=id;try{localStorage.setItem('fleetAlphaFaction',id)}catch(e){}applySkin(id)})}}
 applySkin(S.pfac);
-window.__fleet={S,setArena,openYard,closeYard,shipDesign,toggleAdmiral,admiralCmd,takeCommand,backToFlag,orderShip,allies,drawSquadron,toggleGunner,setView,swapTurret,rankOf,meritOf,get CAMP(){return CAMP},newCampaign,startBattle,battleOver,openMap,aiTurn,battlePlan,loadCampaign,openRefit,closeRefit,standDown,startSkirmish,NODES,canAttack,threatList,strikersOn,applySkin,SKINS,newGame,startWave,openDock,kill,step,spawnShip,FACTIONS,WAVES};
+window.__fleet={S,setArena,openYard,closeYard,shipDesign,toggleAdmiral,admiralCmd,takeCommand,backToFlag,orderShip,allies,drawSquadron,toggleGunner,setView,swapTurret,rankOf,meritOf,get CAMP(){return CAMP},newCampaign,startFleetBattle,battleOver,openMap,endTurn,endTurnUI,resolvePending,autoBattle,routes,travelTurns,fleetPow,playerFleet,roleOf,loadCampaign,openRefit,closeRefit,startSkirmish,NODES,applySkin,SKINS,newGame,startWave,openDock,kill,step,spawnShip,FACTIONS,WAVES};
 requestAnimationFrame(frame);

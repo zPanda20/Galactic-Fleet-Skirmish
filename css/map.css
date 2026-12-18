@@ -37,7 +37,7 @@ body.yard #yard-ui{display:block}
 .m-intent{pointer-events:none}
 
 /* readable war map (1.1) */
-.mapbox{position:relative;margin:0 auto}
+.mapbox{position:relative;width:100%;justify-self:center}
 .mapscroll{overflow-x:auto;overscroll-behavior-x:contain}
 @media (max-width:1000px){.mapwrap{grid-template-columns:1fr}}
 @media (min-width:1001px){.mapbox{width:min(100%,max(560px,calc(100vh - 150px)))}}
@@ -70,3 +70,26 @@ body.yard #yard-ui{display:block}
 .k-thr{border:2px solid #FF4A4A;background:rgba(255,74,74,.2)}
 
 .m-lbl{font-size:13px}
+
+/* fleet war (2.0) */
+.m-fleet{cursor:pointer;outline:none}
+.m-fleet:focus-visible rect,.m-fleet.sel rect{stroke:#fff;stroke-width:2.5}
+.m-ftxt{font:700 10px 'Chakra Petch',system-ui,sans-serif;fill:#05070c;pointer-events:none}
+.m-route{pointer-events:none}
+.m-eta{font:700 10px 'Chakra Petch',system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:#02040a;stroke-width:3px;pointer-events:none}
+.m-target.on{stroke:#fff;stroke-dasharray:none;stroke-width:2.4}
+.m-battle{fill:none;stroke:#ffb020;stroke-width:2.4;stroke-dasharray:3 3;animation:mspin 3s linear infinite}
+.m-role{margin:0 0 10px!important}
+.m-blist{display:grid;gap:6px;margin:0 0 8px}
+.m-brow{border:1px solid rgba(255,176,32,.5);padding:7px 9px;font-size:13.5px}
+.m-brow.done{border-color:rgba(255,255,255,.12);opacity:.8}
+.m-bact{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.card .mapside .m-bact button,.card .mapside .m-orders button,.card .mapside #m-moves>button{min-height:34px;padding:4px 12px;font-size:13.5px}
+.m-bact select{min-height:34px;background:#0b1220;color:var(--ink);border:1px solid rgba(255,255,255,.25);font:inherit;font-size:13px}
+.m-orders{display:flex;flex-direction:column;gap:5px;margin:0 0 8px}
+.card .mapside .m-orders button{text-align:left}
+.card .mapside .m-orders button.on{background:rgba(255,255,255,.16);border:1px solid #fff;color:var(--ink)}
+.k-tag{display:inline-block;font:700 10px/14px 'Chakra Petch',system-ui;font-style:normal;background:#9fb6d0;color:#05070c;padding:0 5px;border-radius:3px;margin:0 6px 0 4px}
+.k-tag+.k-tag{margin-left:10px}
+.k-bat{border:2px dashed #ffb020}
+.m-legend .l5{border-top:2px dashed #FF4A4A}.m-legend .l5:after{display:none}

@@ -9,13 +9,13 @@ const RANK_NAMES={
  morningstar:['Initiate','Lantern','Veiled Commodore','Shroud Admiral','Morning Admiral'],
  belt:['Hand','Gunboss','Raid Boss','Clan Chief','Warlord']};
 const RANK_AT=[0,120,400,900,1700];
-const RANK_UNLOCK=['Captain mode','Gunner mode','Admiral mode and a squadron of 2','A squadron of 4','A squadron of 6 and cruisers'];
+const RANK_UNLOCK=['Captain: you fly, command picks the fights','Gunner mode','Admiral: you command your own fleet','Cruisers for your fleet','Grand Admiral: you run the whole war effort'];
 const MERIT_WHY={kronos:'Kronos pays for results: scrap earned counts double.',ares:'Ares promotes on kills and combat merit.',terran:'The Commonwealth promotes on seniority: every turn served counts.',
  jovian:'The Federation promotes those who win fronts: worlds taken count double.',morningstar:'Morningstar trusts captains who come home: clean victories count extra.',belt:'The clans respect reputation: big kills count triple.'};
 function meritOf(c){const r=c.rec||{},f=c.fac;let m=(c.kills||0)*5+(c.won||0)*40+(r.taken||0)*60+(r.held||0)*50;
  if(f==='ares')m+=(c.kills||0)*5;if(f==='terran')m+=(c.turn-1)*15;if(f==='jovian')m+=(r.taken||0)*60;if(f==='morningstar')m+=(r.clean||0)*40;if(f==='kronos')m+=Math.round((c.earned||0)*.5);if(f==='belt')m+=(r.big||0)*20;
  return Math.round(m)}
-function rankOf(c){const m=meritOf(c);let i=0;while(i<RANK_AT.length-1&&m>=RANK_AT[i+1])i++;return i}
+function rankOf(c){const m=meritOf(c);let i=0;while(i<RANK_AT.length-1&&m>=RANK_AT[i+1])i++;return max(i,c.floor||0)}
 const rankName=(c,i)=>(RANK_NAMES[c.fac]||RANK_NAMES.jovian)[i===undefined?rankOf(c):i];
 const canGunner=()=>S.mode!=='campaign'||!CAMP||rankOf(CAMP)>=1;
 

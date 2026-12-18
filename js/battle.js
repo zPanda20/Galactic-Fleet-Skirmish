@@ -71,7 +71,7 @@ function leadPt(s,T,spd){const d=hypot(T.x-s.x,T.z-s.z),t=d/spd;return[T.x+(T.vx
 function slug(x,z,a,spd,s,dmg,col,len,life,big){S.slugs.push({x,z,vx:sin(a)*spd+s.vx*.5,vz:cos(a)*spd+s.vz*.5,dmg,team:s.team,life:life||2,col,len:len||8,big,src:s})}
 function shoot(s,T,spd,dmg,spread,col){const p=leadPt(s,T,spd);const a=atan2(p[0]-s.x,p[1]-s.z)+rnd(-spread,spread);slug(s.x+sin(a)*(s.r+2),s.z+cos(a)*(s.r+2),a,spd,s,dmg,col,9,1.6);emit(s.x+sin(a)*(s.r+3),1,s.z+cos(a)*(s.r+3),0,0,0,.08,7,PC.fire)}
 function launchMissile(s,tgt,sp,side){side=side||(random()<.5?1:-1);const lx=cos(s.ang),lz=-sin(s.ang),a=s.ang+side*rnd(.9,1.6),v=rnd(70,130);
- S.missiles.push({x:s.x+lx*side*s.r*.6,z:s.z+lz*side*s.r*.6,vx:s.vx+sin(a)*v,vz:s.vz+cos(a)*v,ang:a,tgt,life:8,boost:.35,dead:false,...sp,team:s.team});if(s===S.player)sfx.msl()}
+ S.missiles.push({x:s.x+lx*side*s.r*.6,z:s.z+lz*side*s.r*.6,vx:s.vx+sin(a)*v,vz:s.vz+cos(a)*v,ang:a,tgt,life:8,boost:.35,dead:false,...sp,team:s.team,mul:s.dmgMul||1});if(s===S.player)sfx.msl()}
 function pdcUpdate(s,dt,rate,range,spread,col,aggr,mounts){s.pdcT-=dt;if(s.pdcT>0)return;let best=null,bd=range;
  for(const m of S.missiles){if(m.team===s.team||m.dead)continue;const d=hypot(m.x-s.x,m.z-s.z);if(d<bd){bd=d;best=m}}
  if(!best&&aggr){bd=range*.75;for(const o of S.ships){if(o.team===s.team||o.dead||o.r>20)continue;const d=hypot(o.x-s.x,o.z-s.z)-o.r;if(d<bd){bd=d;best=o}}}
@@ -182,11 +182,11 @@ function updMissiles(dt){for(const m of S.missiles){if(m.dead)continue;m.life-=d
  m.x+=m.vx*dt;m.z+=m.vz*dt;
  if(m.life<=0||m.x*m.x+m.z*m.z<MR*MR){popMissile(m);continue}
  let done=false;for(const d of debris)if((m.x-d.x)**2+(m.z-d.z)**2<(d.r+2)**2){popMissile(m);done=true;break}if(done)continue;
- for(const s of S.ships){if(s.dead||s.team===m.team)continue;if(s.teeth&&m.kind==='saw'&&toothSeg(s,m.x,m.z,m.x,m.z,m.dmg)){popMissile(m);break}if((m.x-s.x)**2+(m.z-s.z)**2<(s.r+4)**2){s.lastT=m.team,damage(s,m.dmg,m.x,m.z);popMissile(m);if(m.size>1)explode(m.x,m.z,10,m.col);break}}}
+ for(const s of S.ships){if(s.dead||s.team===m.team)continue;if(s.teeth&&m.kind==='saw'&&toothSeg(s,m.x,m.z,m.x,m.z,m.dmg)){popMissile(m);break}if((m.x-s.x)**2+(m.z-s.z)**2<(s.r+4)**2){s.lastT=m.team,damage(s,m.dmg*(m.mul||1),m.x,m.z);popMissile(m);if(m.size>1)explode(m.x,m.z,10,m.col);break}}}
  S.missiles=S.missiles.filter(m=>!m.dead)}
 function updSlugs(dt){for(let i=S.slugs.length-1;i>=0;i--){const b=S.slugs[i],x0=b.x,z0=b.z;b.x+=b.vx*dt;b.z+=b.vz*dt;b.life-=dt;let hit=false;
  if(b.pdc)for(const m of S.missiles){if(m.team===b.team||m.dead)continue;if(segHit(x0,z0,b.x,b.z,m.x,m.z,m.size>1?9:6)){if(--m.hp<=0)popMissile(m);hit=true;break}}
- if(!hit)for(const s of S.ships){if(s.team===b.team||s.dead)continue;if(s.teeth&&toothSeg(s,x0,z0,b.x,b.z,b.dmg)){hit=true;break}if(segHit(x0,z0,b.x,b.z,s.x,s.z,s.r)){s.lastT=b.team,damage(s,b.dmg,b.x,b.z);if(s===S.player&&b.src&&b.src.c.thief){const n=min(S.scrap,b.big?3:1);if(n>0){S.scrap-=n;b.src.loot=(b.src.loot||0)+n;toast(`Raiders stripped ${n} scrap`,1.6)}}hit=true;break}}
+ if(!hit)for(const s of S.ships){if(s.team===b.team||s.dead)continue;if(s.teeth&&toothSeg(s,x0,z0,b.x,b.z,b.dmg)){hit=true;break}if(segHit(x0,z0,b.x,b.z,s.x,s.z,s.r)){s.lastT=b.team,damage(s,b.dmg*(b.src&&b.src.dmgMul||1),b.x,b.z);if(s===S.player&&b.src&&b.src.c.thief){const n=min(S.scrap,b.big?3:1);if(n>0){S.scrap-=n;b.src.loot=(b.src.loot||0)+n;toast(`Raiders stripped ${n} scrap`,1.6)}}hit=true;break}}
  if(!hit)for(const d of debris)if(segHit(x0,z0,b.x,b.z,d.x,d.z,d.r)){hit=true;if(!b.pdc)impact(b.x,b.z,b.col,.5);break}
  if(!hit&&b.x*b.x+b.z*b.z<MR*MR){hit=true;impact(b.x,b.z,b.col,.5)}
  if(hit&&b.pdc)emit(b.x,1,b.z,0,0,0,.08,6,PC.yel);
@@ -200,12 +200,15 @@ function startWave(i){S.wave=i;const w=WAVES[i],P=S.player,ef=wfac(w);S.wfac=ef;
  const others=FAC_IDS.filter(f=>f!==ef&&f!=='kronos'&&f!==S.pfac);S.client=others[Math.floor(random()*others.length)]||'terran';S.livery=FACTIONS[FAC_IDS.filter(f=>f!=='kronos')[Math.floor(random()*5)]].col;
  S.waveTotal=Object.values(w.g).reduce((a,b)=>a+b,0);const amb=FACTIONS[ef]&&FACTIONS[ef].stealth;S.ammo=MSL[S.load.msl].mag;S.lock=null;S.railCd=0;S.salvoCd=0;
  const base=atan2(P.x,P.z)+PI;let n=0;
- for(const[k,c]of Object.entries(w.g))for(let j=0;j<c;j++){let a=amb?atan2(P.x,P.z)+(n++)*TAU/S.waveTotal+rnd(-.4,.4):base+rnd(-.55,.55)+(n++%2?.15:-.15),rr=amb?rnd(900,1000):k==='arsenal'?1450:k==='saw'?1150:1300,x=amb?P.x+sin(a)*rr:sin(a)*rr,z=amb?P.z+cos(a)*rr:cos(a)*rr;{const r=hypot(x,z),r2=clamp(r,MR+120,ARENA-120);if(r>0&&r2!==r){x*=r2/r;z*=r2/r}}const s=spawnShip(k,x,z,atan2(-x,-z),1,ef);s.vx=-sin(a)*60;s.vz=-cos(a)*60;
+ const ents=w.list||[].concat(...Object.entries(w.g).map(([k,c])=>Array.from({length:c},()=>({kind:k}))));
+ for(const e of ents){const k=e.kind;let a=amb?atan2(P.x,P.z)+(n++)*TAU/S.waveTotal+rnd(-.4,.4):base+rnd(-.55,.55)+(n++%2?.15:-.15),rr=amb?rnd(900,1000):k==='arsenal'?1450:k==='saw'?1150:1300,x=amb?P.x+sin(a)*rr:sin(a)*rr,z=amb?P.z+cos(a)*rr:cos(a)*rr;{const r=hypot(x,z),r2=clamp(r,MR+120,ARENA-120);if(r>0&&r2!==r){x*=r2/r;z*=r2/r}}const s=spawnShip(k,x,z,atan2(-x,-z),1,ef);s.vx=-sin(a)*60;s.vz=-cos(a)*60;warShip(s,e);
   if(k==='saw'){s.phase=1;s.spin=0;s.dash=0;s.cd={saw:3,drone:6,sms:6,dash:9};makeTeeth(s,14,95)}}
  /* rival fleets striking the same world arrive from their own bearings */
- (w.extra||[]).forEach((x,gi)=>{const ents=Object.entries(x.g),tot=ents.reduce((a,[,c])=>a+c,0),bx=base+(gi%2?-1:1)*(TAU/3);let k2=0;S.waveTotal+=tot;
-  for(const[k,c]of ents)for(let j=0;j<c;j++){const a=bx+rnd(-.4,.4)+(k2++%2?.12:-.12),rr=k==='arsenal'?1450:1300,sx=sin(a)*rr,sz=cos(a)*rr,s=spawnShip(k,sx,sz,atan2(-sx,-sz),x.team,x.f);s.vx=-sin(a)*60;s.vz=-cos(a)*60}});
+ (w.extra||[]).forEach((x,gi)=>{const ents=x.list||[].concat(...Object.entries(x.g).map(([k,c])=>Array.from({length:c},()=>({kind:k})))),bx=base+(gi%2?-1:1)*(TAU/3);let k2=0;S.waveTotal+=ents.length;
+  for(const e of ents){const k=e.kind,a=bx+rnd(-.4,.4)+(k2++%2?.12:-.12),rr=k==='arsenal'?1450:1300,sx=sin(a)*rr,sz=cos(a)*rr,s=spawnShip(k,sx,sz,atan2(-sx,-sz),x.team,x.f);s.vx=-sin(a)*60;s.vz=-cos(a)*60;warShip(s,e)}});
  S.state='play';const fw=FACTIONS[ef],xs=(w.extra||[]).map(x=>FACTIONS[x.f]).filter(Boolean);banner(w.boss?'BUZZSAW detected':S.mode==='campaign'?w.name:`Wave ${i+1}: ${w.name}`,2.6,fw?fw.name+(xs.length?' \u00b7 '+xs.map(f=>f.name).join(' \u00b7 '):''):'',fw?fw.css:'');if(xs.length)setTimeout(()=>toast(`${xs.length+2}-way battle: ${[fw,...xs].map(f=>f.adj).join(' and ')} fleets will fire on each other too`,3.2),900);if(w.boss)cine(sin(base)*1150,cos(base)*1150,1.8,.5,true,360)}
+/* a ship that comes from a campaign fleet keeps its damage, upgrades and identity */
+function warShip(s,e){if(!e||e.kind===undefined)return;if(e.up||e.arm)applyUp(s,e.up,e.arm);if(e.hpf!==undefined)s.hp=s.maxHp*e.hpf;if(S.sabot)s.hp*=.7;e.spawned=s}
 function waveLogic(dt){
  if(S.state==='play'&&!WAVES[S.wave].boss&&!S.launchQ.some(q=>q.s.team>0)&&!S.ships.some(s=>s.team>0&&!s.dead)){S.state='clear';S.clearT=2.4;banner('Wave cleared',2.2)}
  else if(S.state==='clear'){S.clearT-=dt;if(S.clearT<=0){if(S.mode==='campaign'&&S.wave>=WAVES.length-1)battleOver('won');else openDock()}}

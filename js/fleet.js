@@ -3,12 +3,12 @@
    Ships you commission at refit fight beside your flagship, keep their damage between battles and can be lost.
    Admiral view (Tab): slowed time, a top-down tactical camera and orders. Jump into any ship to fly it yourself. */
 const ALLY_COL=0x9fd8ff,ALLY_CSS='#9fd8ff';
-const SHIP_COST={corvette:60,frigate:120,destroyer:220,cruiser:420};
+const SHIP_COST={corvette:60,frigate:120,destroyer:220,arsenal:240,cruiser:420};
 const SQUAD_CAP=[0,0,2,4,6];
 const PREFIX={kronos:'KDG',ares:'AHS',terran:'TCS',jovian:'JFS',morningstar:'MNV',belt:'Clan'};
 const SHIP_NAMES=['Resolute','Vigil','Harrow','Lodestar','Brightwater','Anvil','Corsair','Wayfarer','Halberd','Ember','Tempest','Sable','Meridian','Kestrel','Bastion','Nightjar','Talon','Covenant','Drift','Quarrel','Ironside','Solace','Gambit','Hearth'];
-const fleetOf=c=>c.fleet||(c.fleet=[]);
-const squadCap=c=>SQUAD_CAP[rankOf(c)];
+const fleetOf=c=>{const p=c.fleets&&c.fleets.find(x=>x.pl);return p?p.ships:(c.fleet||(c.fleet=[]))};
+const squadCap=c=>rankOf(c)>=2?FLEET_MAX:0;
 const canAdmiral=()=>S.mode==='campaign'&&CAMP&&rankOf(CAMP)>=2;
 function newShipName(c){const used=new Set(fleetOf(c).map(s=>s.name));const pool=SHIP_NAMES.filter(n=>!used.has(`${PREFIX[c.fac]} ${n}`));return `${PREFIX[c.fac]} ${pool[Math.floor(random()*pool.length)]||'Spare '+(fleetOf(c).length+1)}`}
 
@@ -30,10 +30,6 @@ function allySteer(s){if(s.hp<s.maxHp*.25&&s!==S.player&&s.order.type!=='withdra
  if(o.type==='engage'||o.type==='attack')return null;
  if(o.type==='hold')return[0,0,0];let px,pz;if(o.type==='escort'){const F=S.flag;if(!F||F.dead)return null;px=F.x+o.ox;pz=F.z+o.oz}else{px=o.x;pz=o.z}
  const ex=px-s.x,ez=pz-s.z,ed=hypot(ex,ez);if(ed<50)return[0,0,0];return[ex/ed,ez/ed,min(1,ed/260)]}
-/* your own navy's strike on the same world: AI ships that fight beside you (not part of your squadron) */
-function spawnFriends(c){const t=c.intents.find(x=>x.node===c.battle.node&&x.by===c.fac),P=S.flag;if(!t||!P)return;const kinds=t.g>=3?['destroyer','frigate']:t.g>=2?['frigate','corvette']:['corvette'];
- kinds.forEach((k,i)=>{const a=P.ang+PI/2*(i?1:-1),x=P.x+sin(a)*160,z=P.z+cos(a)*160,s=spawnAlly({name:`${FACTIONS[c.fac].adj} ${CLS[k].name.toLowerCase()}`,kind:k,hp:1e4,temp:true},c.fac,x,z,P.ang);s.vx=P.vx;s.vz=P.vz});
- setTimeout(()=>toast(`${kinds.length} ${FACTIONS[c.fac].adj} ship${kinds.length>1?'s':''} from ${NODES[t.from].name} joining the attack`,2.6),2200)}
 function allyLost(s){if(s.rec)s.rec.dead=true;toast(`${s.c.name} lost`,2.4);if(S.lock===s)S.lock=null;S.sel=(S.sel||[]).filter(x=>x!==s);
  if(s===S.player){S.player=S.flag;S.view='captain';toast(`${s.c.name} lost. Back aboard the flagship`,2.6)}}
 
@@ -97,12 +93,13 @@ function updAdmiralPanel(){const on=S.view==='admiral',el=$('p-adm');document.bo
 
 /* refit: the squadron roster */
 function drawSquadron(){const c=CAMP,box=$('d-fleet');box.textContent='';if(!S.refit||!c){box.hidden=true;return}box.hidden=false;
- const cap=squadCap(c),fl=fleetOf(c);box.append(txt('h3',`Squadron ${fl.length} / ${cap}`));
- if(!cap){box.append(txt('p',`Admiral mode and a squadron unlock at ${rankName(c,2)} rank. ${MERIT_WHY[c.fac]}`,'note'));return}
+ const cap=squadCap(c),fl=fleetOf(c);box.append(txt('h3',`Your fleet: ${fl.length} / ${cap||FLEET_MAX} escorts`));
+ if(!cap){box.append(txt('p',`You fly with ${fl.length} escort${fl.length===1?'':'s'}. Command runs the fleet until you reach ${rankName(c,2)} (Admiral). ${MERIT_WHY[c.fac]}`,'note'));return}
  for(const rec of fl){const mx=factionClass(rec.kind,c.fac).hp,miss=mx-rec.hp,cost=Math.ceil(miss/120*35),row=document.createElement('div');row.className='sq-row';
   row.append(txt('span',`${rec.name} \u00b7 ${CLS[rec.kind].name}`),txt('span',`${Math.ceil(rec.hp)} / ${mx}`,'note'));
   const b=txt('button',miss<1?'Ready':`Repair: ${cost}`);b.className='ghost';b.disabled=miss<1||S.scrap<cost;b.onclick=()=>{S.scrap-=cost;rec.hp=mx;refreshDock();drawSquadron()};row.append(b);box.append(row)}
  const buy=document.createElement('div');buy.className='row';
- for(const k of['corvette','frigate','destroyer','cruiser']){if(k==='cruiser'&&rankOf(c)<4)continue;const b=txt('button',`Commission ${CLS[k].name.toLowerCase()}: ${SHIP_COST[k]}`);b.className='ghost';b.disabled=fl.length>=cap||S.scrap<SHIP_COST[k];
+ for(const k of['corvette','frigate','destroyer','cruiser']){if(k==='cruiser'&&rankOf(c)<3)continue;const b=txt('button',`Commission ${CLS[k].name.toLowerCase()}: ${SHIP_COST[k]}`);b.className='ghost';b.disabled=fl.length>=cap||S.scrap<SHIP_COST[k];
   b.onclick=()=>{S.scrap-=SHIP_COST[k];fl.push({kind:k,name:newShipName(c),hp:factionClass(k,c.fac).hp});refreshDock();drawSquadron()};buy.append(b)}
+ {const pf=c.fleets&&playerFleet(c),yard=pf&&pf.at&&isYard(pf.at)&&c.owners[pf.at]===c.fac;if(pf&&!yard){buy.textContent='';box.append(txt('p','Your fleet can take on new ships when it is docked at one of your shipyard worlds.','note'))}}
  box.append(buy)}

@@ -21,7 +21,7 @@
 <button class="tb" id="tb-flip">Flip<br>burn</button><button class="tb" id="tb-msl">Missiles</button><button class="tb" id="tb-lock">Lock</button><button class="tb" id="tb-pause" aria-label="Pause">II</button><button class="tb" id="tb-gun">Gun</button><button class="tb" id="tb-fleet">Fleet</button><button class="tb" id="tb-turret">Turret</button></div>
 <div class="scr on" id="s-title"><div class="card">
   <h1>Fleet alpha</h1>
-  <p><b>The war for the solar system.</b> Captain a cruiser for your navy. In the campaign, pick a world to attack or defend each turn, fight for it, and watch the fronts move. Hold 14 of 20 worlds to win. Or jump into a ten-wave skirmish against the rogue AI.</p>
+  <p><b>The war for the solar system.</b> Captain a cruiser for your navy. In the campaign, every faction moves fleets between orbiting worlds; distance costs turns, and lined-up orbits make trips shorter. Fly the battles your fleet ends up in, earn promotion to Admiral and then Grand Admiral of the whole war effort. Hold 14 of 20 worlds to win. Or jump into a ten-wave skirmish against the rogue AI.</p>
   <div class="keys mouse-only">
     <div><kbd>W</kbd><kbd>S</kbd>Main thrust / reverse</div>
     <div><kbd>A</kbd><kbd>D</kbd>Turn</div>
@@ -47,6 +47,10 @@
   <p class="note rot">Turn your phone sideways for the best view.</p>
   <p class="note">The dotted line ahead of your ship is where gravity will carry you if you stop thrusting. It turns red if it hits the moon.</p>
   <div class="opt"><h3>Your navy</h3><div class="facs" id="facpick"></div><p class="note" style="margin:-6px 0 14px">Your navy sets your HUD skin and the side you fight for in the campaign. In a skirmish, its waves go to a rival.</p></div>
+  <div class="opt"><h3>New campaigns start you as</h3><div class="facs" id="rolepick">
+   <label><input type="radio" name="prole" value="captain" checked><b>Captain</b><small>You fly. Command moves your fleet and picks your fights. Earn promotion.</small></label>
+   <label><input type="radio" name="prole" value="admiral"><b>Admiral</b><small>You command your own fleet: where it goes, its ships and upgrades.</small></label>
+   <label><input type="radio" name="prole" value="grand"><b>Grand Admiral</b><small>You run the whole war: every fleet, the treasury, defences and battle cards.</small></label></div></div>
   <div class="row"><button id="btn-camp">Start campaign</button><button class="ghost" id="btn-newcamp" hidden>New campaign</button><button class="ghost" id="btn-skirm">Skirmish: ten waves</button><button class="ghost" id="btn-yard">Shipyard</button><span class="note" id="best"></span></div>
 </div></div>
 
@@ -85,23 +89,25 @@
 
 <div class="scr" id="s-map"><div class="card mapcard">
   <div class="maphead"><div><h2 id="m-title">War map</h2><div class="note" id="m-sub"></div><div class="note" id="m-rank" style="color:var(--acc)"></div></div>
-   <div class="row"><span class="note" id="m-hull"></span><button class="ghost" id="m-refit">Refit</button><button class="ghost" id="m-wait">Stand down a turn</button><button class="ghost" id="m-menu">Menu</button></div></div>
+   <div class="row"><span class="note" id="m-hull"></span><button class="ghost" id="m-refit">Refit</button><button class="ghost" id="m-skip" title="Keep ending turns until something needs you">Skip ahead</button><button id="m-wait">End turn</button><button class="ghost" id="m-menu">Menu</button></div></div>
   <div class="mapwrap"><div class="mapbox"><div class="mapscroll" id="m-scroll"><svg id="m-svg" viewBox="0 0 800 800" role="group" aria-label="Solar system war map"></svg></div>
    <button class="ghost m-helpbtn" id="m-helpbtn" aria-label="How to read the war map">?</button>
    <div class="m-help" id="m-help" hidden><h3>Reading the war map</h3><ul>
-    <li><b>Ring colour shows who holds a world.</b> Yours are <b id="mh-you">ringed</b>. The little squares under a world are its garrison.</li>
-    <li><b>Lines are travel lanes.</b> You can attack any world joined by a lane to one of yours. Those have a turning dashed circle.</li>
-    <li><b>Everything orbits.</b> Each turn the planets move round the Sun (the small arrows show which way), so lanes open and close. Amber dashes close next turn, blue dots open next turn.</li>
-    <li><b>Coloured arrows are strikes</b> planned for this turn. A red <b class="m-warn">!</b> means one of your worlds is about to be hit: defend it, or its garrison fights alone.</li>
-    <li><b>Tap a world</b> to see your options. A battle, or standing down, ends the turn.</li></ul>
+    <li><b>Ring colour shows who holds a world.</b> Yours are <b id="mh-you">ringed</b>. The squares under a world are its garrison.</li>
+    <li><b>The coloured tags are fleets</b>, with their ship count. A tag on a line is a fleet on its way, with the turns left. Yours is outlined in white.</li>
+    <li><b>Lines are travel lanes.</b> Inside one planet's system a move arrives the same turn. Between planets it takes turns, and the orbits keep moving, so waiting for a planet to swing closer can be quicker. Amber dashes close next turn, blue dots open next turn.</li>
+    <li><b>Fleets that end a turn at the same world fight.</b> A red <b class="m-warn">!</b> means hostile fleets are on their way to one of your worlds.</li>
+    <li><b>Your role decides what you control.</b> A Captain flies the battles his fleet ends up in. An Admiral commands his own fleet. A Grand Admiral runs every fleet and the treasury. Tap a fleet or world for details, then End turn.</li></ul>
     <button id="m-helpok">Got it</button></div></div>
    <div class="mapside"><div id="m-moves"></div><div id="m-info"></div><div class="m-legend"><h3>Key</h3>
      <div><i class="k-ring k-you"></i> Your world <span class="note">(squares = garrison)</span></div>
-     <div><i class="k-ring k-tgt"></i> You can attack it</div>
-     <div><i class="k-ring k-thr"></i> Under threat this turn</div>
+     <div><i class="k-ring k-tgt"></i> The selected fleet can go here</div>
+     <div><i class="k-ring k-thr"></i> Hostile fleets on the way</div>
+     <div><i class="k-tag">5</i> Fleet and its ship count <i class="k-tag">5 › 2t</i> on its way, turns left</div>
+     <div><i class="k-ring k-bat"></i> Battle this turn</div>
      <div><i class="lg l1"></i> Lane <i class="lg l2"></i> Long haul</div>
      <div><i class="lg l3"></i> Closes next turn <i class="lg l4"></i> Opens next turn</div>
-     <div><i class="lg l5"></i> Strike planned for this turn</div></div><h3>Fronts</h3><div id="m-standing"></div><h3>Last turn</h3><ul id="m-news"></ul></div></div>
+     <div><i class="lg l5"></i> Fleet route</div></div><h3>Fronts</h3><div id="m-standing"></div><h3>Last turn</h3><ul id="m-news"></ul></div></div>
 </div></div>
 
 <div class="scr" id="s-result"><div class="card">
