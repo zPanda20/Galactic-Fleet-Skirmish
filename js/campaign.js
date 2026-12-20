@@ -106,6 +106,46 @@ function addWrecks(c,id,fls){if(!id||!NODES[id])return;let w=0;for(const fl of f
 function fadeWrecks(c){const W=c.wrecks||{};for(const id in W){const n=Math.floor(W[id]*WRECK_FADE);if(n>0)W[id]=n;else delete W[id]}}
 const wreckAt=(c,id)=>(c.wrecks&&c.wrecks[id])||0;
 const wreckTurns=n=>{let t=0;while(n>0){n=Math.floor(n*WRECK_FADE);t++}return t};
+
+/* ---------- BUZZSAW on the war map: the rogue Ares AI drifts between wreck fields and eats them to grow. It attacks
+   every fleet it finds at a world, whoever they fly for, but never takes a world. Beaten, it goes dark for a few turns
+   and rises again out of the biggest wreck field. A hazard, not a faction: it holds nothing and never wins. ---------- */
+const SAW_START=16,SAW_MIN=8,SAW_MAX=60,SAW_DOWN=5,SAW_EAT=.6,SAW_LAIR='callisto',SAW_WAKE=4;
+const newSaw=turn=>({at:null,tr:null,pow:0,down:turn});
+const sawUp=c=>!!(c.saw&&(c.saw.at||c.saw.tr));
+/* will the Saw be at this world within t turns? */
+const sawAt=(c,id,t)=>sawUp(c)&&(c.saw.at===id||!!c.saw.tr&&c.saw.tr.to===id&&c.saw.tr.arr<=c.turn+(t||0));
+const sawYours=(c,id)=>c.owners[id]===c.fac||c.fleets.some(x=>x.f===c.fac&&(x.at===id||x.tr&&x.tr.to===id));
+/* it first wakes in the Callisto debris; after that it rises from the biggest wreck field. Either way it gives the
+   fleets there a turn to get clear before it attacks */
+function sawRise(c,news){const z=c.saw;let best=SAW_LAIR,bw=0;if(z.risen)for(const id in c.wrecks||{})if(c.wrecks[id]>bw){bw=c.wrecks[id];best=id}
+ z.at=best;z.tr=null;z.pow=min(SAW_MAX,SAW_START+Math.round(bw*SAW_EAT));if(c.wrecks)delete c.wrecks[best];z.down=0;z.rose=c.turn;
+ news.push(z.risen?`BUZZSAW has risen again out of the wrecks at ${NODES[best].name} (strength ${z.pow}).`:`BUZZSAW, the rogue Ares warship AI, has woken in the debris at ${NODES[best].name} (strength ${z.pow}). It hunts wrecks and attacks any fleet it finds.`);z.risen=1}
+function sawEat(c,news){const z=c.saw;if(!z||!z.at)return;const w=wreckAt(c,z.at);if(!w)return;z.pow=min(SAW_MAX,z.pow+max(1,Math.round(w*SAW_EAT)));delete c.wrecks[z.at];
+ news.push(`BUZZSAW fed on the wrecks at ${NODES[z.at].name} and grew stronger (strength ${z.pow}).`)}
+/* it goes for the richest wreck field it can reach soonest; with none about, it sometimes drifts to a nearby world */
+function sawOrders(c,news){const z=c.saw;if(!z||!z.at)return;const from=z.at,T=to=>travelTurns(c,null,from,to,c.turn)+1;let best=null,bs=0;
+ for(const id in c.wrecks||{}){if(id===from)continue;const s=c.wrecks[id]/T(id);if(s>bs){bs=s;best=id}}
+ if(!best&&random()<.45){const near=Object.keys(NODES).filter(id=>id!==from&&!NODES[id].home&&T(id)<=3);if(near.length)best=near[Math.floor(random()*near.length)]}
+ if(!best)return;const t=T(best);z.tr={from,to:best,dep:c.turn,arr:c.turn+t};z.at=null;
+ if(sawYours(c,best))news.push(`BUZZSAW is moving on ${NODES[best].name}: ${t} turn${t>1?'s':''} out.`)}
+function sawDown(c){const z=c.saw;z.at=null;z.tr=null;z.pow=0;z.down=c.turn+SAW_DOWN}
+/* every fleet at the Saw's world when the turn ends has to face it */
+function sawBattles(c){const z=c.saw;if(!z||!z.at||z.rose===c.turn)return[];const by={};for(const x of c.fleets)if(x.at===z.at&&(x.ships.length||x.pl))(by[x.f]=by[x.f]||[]).push(x.id);
+ const fs=Object.keys(by);return fs.length?[{saw:true,node:z.at,sides:[{f:'saw',fl:[]}].concat(fs.map(f=>({f,fl:by[f]}))),done:false}]:[]}
+function sawAuto(c,b){b.done=true;const z=c.saw,id=b.node,N=NODES[id].name;if(!z||z.at!==id){b.result=`BUZZSAW had already left ${N}.`;return}
+ const fls=c.fleets.filter(x=>x.at===id&&(x.ships.length||x.pl));if(!fls.length){b.result=`BUZZSAW found nothing to fight at ${N}.`;return}
+ const u=[];for(const fl of fls){const am=1+.2*upg(fl,'armour'),gm=1+.2*upg(fl,'guns');for(const s of fl.ships){const mx=shipMax(s.kind,fl.f);u.push({s,mx,pow:POW[s.kind]*gm,hp:POW[s.kind]*am*s.hp/mx,max:POW[s.kind]*am})}
+  if(fl.pl)u.push({pl:1,pow:POW.player*gm,hp:POW.player*am*clamp(c.hull/CLS.player.hp,.2,1),max:POW.player*am})}
+ const h0=z.pow*1.5,live=()=>u.filter(x=>x.hp>0);let h=h0;
+ for(let r=0;r<10&&h>0&&live().length;r++){const dz=live().reduce((a,x)=>a+x.pow,0)*.3*rnd(.8,1.2);let d=z.pow*max(.35,h/h0)*.3*rnd(.8,1.2),g=60;h-=dz;
+  while(d>.01&&g--){const al=live();if(!al.length)break;const t=al[Math.floor(random()*al.length)],k=min(d,t.hp);t.hp-=k;d-=k}}
+ for(const x of u){if(x.s){if(x.hp<=x.max*.04)x.s.dead=true;else x.s.hp=x.mx*x.hp/x.max}if(x.pl)c.hull=x.hp>0?max(1,Math.round(CLS.player.hp*x.hp/x.max)):Math.round(CLS.player.hp*.35)}
+ const lost=fls.reduce((a,fl)=>a+fl.ships.filter(s=>s.dead).length,0),dn=[],names=[...new Set(fls.map(fl=>fl.f===c.fac?'your':FACTIONS[fl.f].adj))];
+ commanderDeaths(c,fls,`at ${N} fighting BUZZSAW`,dn);addWrecks(c,id,fls);prune(c);let line;
+ if(h<=0){sawDown(c);line='the Saw was broken, for now'}
+ else{z.pow=max(SAW_MIN,Math.round(z.pow*h/h0));const left=fls.filter(fl=>c.fleets.includes(fl));for(const fl of left)if(fl.at===id)retreat(c,fl,id);line=`${left.length?'the fleets were driven off':'every ship there was destroyed'} (Saw strength now ${z.pow})`}
+ b.result=`BUZZSAW attacked ${names.join(' and ')} fleets at ${N}: ${line}.`+(lost?` Ships lost: ${lost}.`:'');b.deaths=dn;(c.news=c.news||[]).push(b.result,...dn)}
 const held=(c,f)=>Object.keys(c.owners).filter(id=>c.owners[id]===f).length;
 const alive=(c,f)=>held(c,f)>0||c.fleets.some(x=>x.f===f);
 
@@ -165,7 +205,7 @@ function newCampaign(fac,role){const owners={},gar={},def={},cred={},cards={};
  for(const id in NODES){owners[id]=NODES[id].f;gar[id]=NODES[id].home?4:NODES[id].ruin?1:2;def[id]=NODES[id].home?1:0}
  for(const f of FAC_IDS){cred[f]=START_CRED;cards[f]=[]}
  CAMP={v:2,fac,turn:1,owners,gar,def,cred,cards,fleets:[],nid:1,fnum:{},floor:role==='grand'?4:role==='admiral'?2:0,hull:CLS.player.hp,scrap:60,load:{...S.load},kills:0,earned:0,battles:0,won:0,
-  rec:{taken:0,held:0,clean:0,big:0},wrecks:{},news:[`Turn 1. The Solar Accord is gone. ${FACTIONS[fac].name} goes to war.`],over:'',sel:null,selF:null,pending:null};
+  rec:{taken:0,held:0,clean:0,big:0},wrecks:{},saw:newSaw(SAW_WAKE),news:[`Turn 1. The Solar Accord is gone. ${FACTIONS[fac].name} goes to war.`],over:'',sel:null,selF:null,pending:null};
  const c=CAMP;
  for(const f of FAC_IDS){const home=Object.keys(NODES).find(id=>NODES[id].home&&NODES[id].f===f);if(!home)continue;
   addFleet(c,f,home,['destroyer','frigate','corvette','corvette']);
@@ -173,7 +213,8 @@ function newCampaign(fac,role){const owners={},gar={},def={},cred={},cards={};
  {const home=Object.keys(NODES).find(id=>NODES[id].home&&NODES[id].f===fac),pf=addFleet(c,fac,home,['frigate','corvette','corvette']);pf.pl=true}
  initLeaders(c);c.selF=playerFleet(c).id;saveCampaign();return c}
 function saveCampaign(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(CAMP))}catch(e){}}
-function loadCampaign(){try{const c=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(c&&c.v===2&&c.owners&&FACTIONS[c.fac]){initLeaders(c);if(!c.wrecks||typeof c.wrecks!=='object')c.wrecks={};return c}}catch(e){}return null}
+function loadCampaign(){try{const c=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(c&&c.v===2&&c.owners&&FACTIONS[c.fac]){initLeaders(c);if(!c.wrecks||typeof c.wrecks!=='object')c.wrecks={};
+  if(!c.saw||typeof c.saw!=='object'||c.saw.at&&!NODES[c.saw.at]||c.saw.tr&&!NODES[c.saw.tr.to])c.saw=newSaw(c.turn+2);return c}}catch(e){}return null}
 
 /* ---------- faction AI: spending and orders ---------- */
 const DOCTRINE={ares:['destroyer','frigate','corvette'],terran:['corvette','destroyer','frigate'],jovian:['arsenal','frigate','corvette'],kronos:['frigate','destroyer','corvette'],morningstar:['frigate','corvette','destroyer'],belt:['corvette','frigate','destroyer']};
@@ -197,11 +238,14 @@ function aiOrders(c,f){
  for(const fl of c.fleets){if(fl.f!==f||!fl.at||!aiRuns(c,fl))continue;fl.order=null;if(random()<.15)continue;
   const at=fl.at,P=fleetPow(c,fl),rs=routes(c,fl);
   const spear=fl.pl;/* command sends the fleet you fly with where the fighting is */
+  /* the Saw: get out of its way unless strong enough to face it, and never sail into it */
+  const sawP=sawUp(c)?c.saw.pow*1.3:0,shun=r=>sawP>P&&sawAt(c,r.to,r.t+1);
+  if(sawP>P&&sawAt(c,at,1)){const r=rs.filter(r=>c.owners[r.to]===f&&!shun(r)).sort((a,b)=>a.t-b.t)[0];if(r){fl.order=r.to;continue}}
   if(fl.ships.length<(spear?3:5)&&c.cred[f]>=240&&!(isYard(at)&&c.owners[at]===f)){const r=rs.filter(r=>isYard(r.to)&&c.owners[r.to]===f&&r.t<=3).sort((a,b)=>a.t-b.t)[0];if(r){fl.order=r.to;continue}}
   if(fleetHp(c,fl)<.55||P<4){if(!(isYard(at)&&c.owners[at]===f)){const y=nearestOwn(c,f,at,true);if(y&&rs.some(r=>r.to===y))fl.order=y;else{const r=rs.filter(r=>c.owners[r.to]===f).sort((a,b)=>a.t-b.t)[0];if(r)fl.order=r.to}}continue}
   if(c.owners[at]===f&&(!spear||NODES[at].home)){const thr=inbound(c,at,f).filter(x=>x.tr.arr<=c.turn+1).reduce((a,x)=>a+fleetPow(c,x),0);if(thr>(defPow(c,at)-P)*.8&&thr>P*.5)continue}
   let best=null,bs=.0;
-  for(const r of rs){const o=c.owners[r.to];
+  for(const r of rs){const o=c.owners[r.to];if(shun(r))continue;
    if(o!==f){const mates=c.fleets.filter(x=>x!==fl&&x.f===f&&(x.order===r.to||x.tr&&x.tr.to===r.to)).reduce((a,x)=>a+fleetPow(c,x),0),d=defPow(c,r.to)+inbound(c,r.to,f).reduce((a,x)=>a+fleetPow(c,x)*.5,0),ratio=(P+mates)/(d+1);
     if(ratio<(NODES[r.to].home?1.3:spear?.85:1.05))continue;const sc=min(ratio,3)*(NODES[r.to].home?1.5:1)*(o===c.fac&&f!==c.fac?1.15:1)/(1+r.t*(spear?.3:.6))*rnd(.8,1.2);if(sc>bs){bs=sc;best=r.to}}
    else{const inc=inbound(c,r.to,f).filter(x=>x.tr.arr>=c.turn+r.t-1),thr=inc.reduce((a,x)=>a+fleetPow(c,x),0),d=defPow(c,r.to);if(thr>d&&r.t<=3){const sc=1.6*min(thr/(d+1),3)/(1+r.t*.5);if(sc>bs){bs=sc;best=r.to}}}}
@@ -209,13 +253,15 @@ function aiOrders(c,f){
   if(best)fl.order=best}}
 
 /* ---------- a turn: everyone has given orders, now everything moves at once ---------- */
-function endTurn(c){if(c.over||c.pending)return;const news=[];fadeWrecks(c);
+function endTurn(c){if(c.over||c.pending)return;const news=[];
+ if(c.saw){sawEat(c,news);fadeWrecks(c);if(!sawUp(c)&&c.turn>=c.saw.down)sawRise(c,news);else sawOrders(c,news)}else fadeWrecks(c);
  for(const f of FAC_IDS)if(alive(c,f)){aiSpend(c,f);aiOrders(c,f)}
  {const p=playerFleet(c);if(p&&!commands(c,p)&&p.order){const r=routes(c,p).find(r=>r.to===p.order);news.push(`Command has ordered ${p.name}, with you aboard, to ${NODES[p.order].name}${r&&r.t?`: ${r.t} turn${r.t>1?'s':''} out`:' this turn'}.`)}}
  const deep=resolveContacts(c,news);
  for(const fl of c.fleets)if(fl.at&&fl.order){const T=travelTurns(c,fl,fl.at,fl.order,c.turn);fl.tr={from:fl.at,to:fl.order,dep:c.turn,arr:c.turn+T};fl.at=null;fl.order=null}
  for(const fl of c.fleets)if(fl.tr&&fl.tr.arr<=c.turn){fl.at=fl.tr.to;fl.tr=null}
- c.news=news;c.pending={battles:deep.concat(findBattles(c))};for(const b of c.pending.battles){b.play=playable(c,b);b.must=b.must}
+ if(c.saw&&c.saw.tr&&c.saw.tr.arr<=c.turn){c.saw.at=c.saw.tr.to;c.saw.tr=null}
+ c.news=news;c.pending={battles:deep.concat(sawBattles(c),findBattles(c))};for(const b of c.pending.battles){b.play=playable(c,b);b.must=b.must}
  if(!c.pending.battles.some(b=>b.play))resolvePending(c);else saveCampaign()}
 /* ---------- contacts in deep space: two hostile fleets close to each other while travelling ---------- */
 const CONTACT_RANGE=80;
@@ -256,7 +302,7 @@ function retreat(c,fl,from){const best=nearestOwn(c,fl.f,from,false);if(!best){i
 /* a fleet beaten in deep space turns for the nearest friendly world from where it is */
 function retreatFromSpace(c,fl){const[x,y]=truePos(c,fl,c.turn);let best=null,bt=1e9;for(const id in NODES){if(c.owners[id]!==fl.f)continue;const[a,b]=bodyPos(id,c.turn),t=distTurns(hypot(a-x,b-y),fl);if(t<bt){bt=t;best=id}}
  if(!best){if(!fl.pl)fl.ships=[];return}fl.tr={from:fl.tr?fl.tr.from:best,fx:x,fy:y,to:best,dep:c.turn,arr:c.turn+bt}}
-function autoBattle(c,b){const id=b.node,own=b.deep?null:c.owners[id],N=b.deep?'deep space':NODES[id].name,sides=[];b.done=true;
+function autoBattle(c,b){if(b.saw)return sawAuto(c,b);const id=b.node,own=b.deep?null:c.owners[id],N=b.deep?'deep space':NODES[id].name,sides=[];b.done=true;
  const live=b.deep?deepSides(c,b):sidesAt(c,id);if(!live||live.length<2)return;
  for(const sd of live){const fls=sd.fl.map(i=>fleetById(c,i)).filter(Boolean),u=[];
   for(const fl of fls){const am=1+.2*fl.up.armour,gm=1+.2*fl.up.guns;for(const s of fl.ships){const mx=shipMax(s.kind,fl.f);u.push({s,mx,pow:POW[s.kind]*gm,hp:POW[s.kind]*am*s.hp/mx,max:POW[s.kind]*am})}
@@ -304,7 +350,7 @@ function sideShips(c,sd,id,own,bonus){const out=[];
 function spawnAllies(list,fid,label){const P=S.flag;if(!P||!list.length)return;list.forEach((e,i)=>{const a=P.ang+PI/2*(i%2?1:-1)+(i>>1)*.35,x=P.x+sin(a)*(150+i*14),z=P.z+cos(a)*(150+i*14),
   rec=e.rec||{kind:e.kind,name:e.name||`${FACTIONS[fid].adj} ${CLS[e.kind].name.toLowerCase()}`,hp:shipMax(e.kind,fid),temp:true},s=spawnAlly(rec,fid,x,z,P.ang);applyUp(s,e.up,e.arm);s.vx=P.vx;s.vz=P.vz});
  if(label)setTimeout(()=>toast(label,2.6),2000)}
-function startFleetBattle(bi,card){const c=CAMP,b=c.pending&&c.pending.battles[bi];if(!b)return;const id=b.node,own=b.deep?null:c.owners[id],live=b.deep?deepSides(c,b):sidesAt(c,id);if(!live||live.length<2){b.done=true;openMap();return}
+function startFleetBattle(bi,card){const c=CAMP,b=c.pending&&c.pending.battles[bi];if(!b)return;if(b.saw)return startSawBattle(bi);const id=b.node,own=b.deep?null:c.owners[id],live=b.deep?deepSides(c,b):sidesAt(c,id);if(!live||live.length<2){b.done=true;openMap();return}
  if(card&&!useCard(c,c.fac,card))card=null;
  const mine=live.find(s=>s.f===c.fac)||{f:c.fac,fl:[]},foes=live.filter(s=>s.f!==c.fac).map(sd=>({sd,list:sideShips(c,sd,id,own,sd.f===own&&useCard(c,sd.f,'bulwark')?2:0)})).sort((a,b)=>powList(b.list)-powList(a.list));
  const N=clamp(Math.ceil(powList(foes[0].list)/7),1,4),split=l=>{const w=Array.from({length:N},()=>[]),s=l.slice().sort((a,b)=>POW[a.kind]-POW[b.kind]);s.forEach((e,i)=>w[Math.floor(i*N/s.length)].push(e));return w};
@@ -318,10 +364,35 @@ function startFleetBattle(bi,card){const c=CAMP,b=c.pending&&c.pending.battles[b
  if(card==='reinf')spawnAllies([{kind:'frigate'},{kind:'frigate'}],c.fac,'Reinforcements have arrived');
  {const cmds=foes.flatMap(fo=>fo.sd.fl.map(i=>fleetById(c,i))).filter(fl=>fl&&fl.cmd&&c.chars[fl.cmd]).map(fl=>c.chars[fl.cmd]),ga=cmds.find(ch=>c.lead[ch.f].ga===ch.id),nm=ga||cmds.find(ch=>ch.named);
   if(nm)setTimeout(()=>showCmdr(nm,ga?`Grand Admiral of the ${FACTIONS[nm.f].name} commands this fleet. Destroy the flagship and they may fall.`:`Commands the ${FACTIONS[nm.f].adj} fleet here.`),1200)}}
+/* flying against the Saw: your fleets at that world against the Saw Core, scaled to the Saw's strength on the map */
+function startSawBattle(bi){const c=CAMP,b=c.pending.battles[bi],id=b.node,z=c.saw,mine=c.fleets.filter(x=>x.at===id&&x.f===c.fac&&(x.ships.length||x.pl));
+ if(!z||z.at!==id||!mine.length){sawAuto(c,b);if(!c.pending.battles.some(x=>!x.done&&x.play))resolvePending(c);openMap();return}
+ const e={kind:'saw',arm:clamp(z.pow/20,.6,3)};WAVES=[{name:`${NODES[id].name}: BUZZSAW`,boss:1,g:{saw:1},list:[e]}];
+ WARB={saw:1,bi,node:id,mine:mine.map(x=>x.id),e,pow0:z.pow};c.battle={node:id,bi,saw:1,mode:'defend',f:null};saveCampaign();
+ S.mode='campaign';S.load={...c.load};setArena(NODES[id]);newGame();S.sabot=false;S.scrap=c.scrap;S.player.hp=min(S.player.maxHp,c.hull);
+ const pf=playerFleet(c);if(pf&&pf.at===id){spawnSquadron(c);for(const s of S.ships)if(s.ally&&s.rec&&pf.ships.includes(s.rec))applyUp(s,pf.up)}
+ for(const fl of mine)if(!fl.pl)spawnAllies(fl.ships.map(r=>({kind:r.kind,rec:r,up:fl.up})),c.fac,`${fl.name} is fighting beside you`)}
+function sawOver(outcome){const c=CAMP,b=c.battle,W=WARB,z=c.saw,id=b.node,N=NODES[id].name,P=S.flag||S.player,bt=c.pending&&c.pending.battles[b.bi],r0=rankOf(c);
+ c.rec=c.rec||{taken:0,held:0,clean:0,big:0};c.rec.big+=S.bigKills||0;if(outcome==='won'&&P.hp>P.maxHp*.5)c.rec.clean++;
+ for(const s of [...S.ships,...(S.gone||[])])if(s.ally&&s.rec&&!s.rec.dead&&!s.dead)s.rec.hp=max(1,Math.round(s.hp/(s.armMul||1)));
+ const fls=W.mine.map(i=>fleetById(c,i)).filter(Boolean),lost=[],dn=[];for(const fl of fls)for(const r of fl.ships)if(r.dead&&!r.temp)lost.push(r.name);
+ commanderDeaths(c,fls,`at ${N} fighting BUZZSAW`,dn);
+ c.kills+=S.kills;c.earned+=S.earned||0;c.battles++;c.load={...S.load};
+ c.hull=outcome==='lost'?Math.round(CLS.player.hp*.35):clamp(Math.round(P.hp),1,CLS.player.hp);c.scrap=outcome==='lost'?Math.floor(S.scrap*.7):S.scrap;
+ addWrecks(c,id,fls);prune(c);let head,body;
+ if(outcome==='won'){c.won++;sawDown(c);head=`BUZZSAW broken at ${N}`;body=`The Saw Core is scattered across ${N}. It will rise again from the wrecks in a few turns.`}
+ else{const s=W.e.spawned,f=s&&!s.dead?clamp(s.hp/s.maxHp,0,1):1;if(z&&z.at===id)z.pow=max(SAW_MIN,Math.round(W.pow0*f));
+  for(const fl of fls)if(c.fleets.includes(fl)&&fl.at===id)retreat(c,fl,id);
+  const rest={saw:true,node:id,sides:[]};sawAuto(c,rest);head=outcome==='retreat'?`Withdrew from ${N}`:`Disabled at ${N}`;
+  body=(outcome==='retreat'?'You pulled your ships out of the Saw\'s reach. ':'Your ship was disabled and towed clear, and your fleet fell back. ')+(/nothing|already/.test(rest.result||'')?'':rest.result)}
+ if(lost.length)body+=` Lost: ${lost.join(', ')}.`;if(dn.length){body+=' '+dn.join(' ');(c.news=c.news||[]).push(...dn)}checkRoles(c,c.news=c.news||[]);
+ if(bt){bt.done=true;bt.result=`${head}.`;(c.news=c.news||[]).push(`${head}.`)}
+ c.battle=null;WARB=null;if(!(c.pending&&c.pending.battles.some(x=>!x.done&&x.play)))resolvePending(c);
+ const r1=rankOf(c);if(r1>r0)body+=` Promoted to ${rankName(c,r1)}: ${RANK_UNLOCK[r1]}.`;saveCampaign();leaveBattle();showResult(head,body,outcome)}
 function startSkirmish(){S.mode='skirmish';WAVES=SKIRMISH_WAVES;setArena(null);newGame()}
 function leaveBattle(){clearWorld();S.player=null;S.flag=null;S.view='captain';S.sel=[];S.state='title';S.paused=false;S.cine=null;S.fb=null;S.sabot=false;document.body.classList.remove('ingame','sawfx');$('banner').style.opacity=0}
 /* outcome: 'won' | 'lost' (ship disabled) | 'retreat' */
-function battleOver(outcome){const c=CAMP,b=c.battle,W=WARB;if(!b||!W){leaveBattle();openMap();return}const P=S.flag||S.player,n=b.deep?{name:'deep space',home:0}:NODES[b.node],bt=c.pending&&c.pending.battles[b.bi],r0=rankOf(c),own=b.deep?null:c.owners[b.node];
+function battleOver(outcome){if(CAMP&&CAMP.battle&&CAMP.battle.saw&&WARB&&WARB.saw)return sawOver(outcome);const c=CAMP,b=c.battle,W=WARB;if(!b||!W){leaveBattle();openMap();return}const P=S.flag||S.player,n=b.deep?{name:'deep space',home:0}:NODES[b.node],bt=c.pending&&c.pending.battles[b.bi],r0=rankOf(c),own=b.deep?null:c.owners[b.node];
  c.rec=c.rec||{taken:0,held:0,clean:0,big:0};c.rec.big+=S.bigKills||0;if(outcome==='won'&&P.hp>P.maxHp*.5)c.rec.clean++;if(outcome==='won')c.rec[own===c.fac?'held':'taken']++;
  for(const s of [...S.ships,...(S.gone||[])])if(s.ally&&s.rec&&!s.rec.dead&&!s.dead)s.rec.hp=max(1,Math.round(s.hp/(s.armMul||1)));
  for(const fo of W.foes)for(const e of fo.list){const s=e.spawned;if(outcome==='won'){if(e.ship)e.ship.dead=true;continue}if(!s)continue;if(e.ship){if(s.dead)e.ship.dead=true;else e.ship.hp=shipMax(e.ship.kind,fo.sd.f)*clamp(s.hp/s.maxHp,.05,1)}}

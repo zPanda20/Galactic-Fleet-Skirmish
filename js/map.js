@@ -90,7 +90,7 @@ function drawMap(){const c=CAMP,svg=$('m-svg');svg.textContent='';const T0=c.tur
  for(const k of c.contacts||[]){const a=fleetById(c,k.a),b=fleetById(c,k.b);if(!a||!b||!seenBy(c,a,c.fac)||!seenBy(c,b,c.fac))continue;const[ax,ay]=fpos(a),[bx,by]=fpos(b);sv('line',{x1:ax,y1:ay,x2:bx,y2:by,class:'m-contact'},L3)}
  /* worlds */
  for(const id in NODES){const n=NODES[id],o=c.owners[id],F=FACTIONS[o],A=ARENAS[id]||{},[x,y]=at(id),R=worldR(id),you=o===c.fac,
-   g=sv('g',{class:'m-node'+(sel===id?' sel':'')+(you?' mine':''),tabindex:0,role:'button','aria-label':`${n.name}, held by the ${you?'you':F.name}, garrison ${c.gar[id]}`+(wreckAt(c,id)?', wreck field':'')+(threatAt(c,id)?', under threat':front.has(id)?`, ${SF.name} can reach it in ${RT.find(r=>r.to===id).t} turns`:''),transform:`translate(${x.toFixed(1)} ${y.toFixed(1)})`},L4);
+   g=sv('g',{class:'m-node'+(sel===id?' sel':'')+(you?' mine':''),tabindex:0,role:'button','aria-label':`${n.name}, held by the ${you?'you':F.name}, garrison ${c.gar[id]}`+(wreckAt(c,id)?', wreck field':'')+(sawAt(c,id,0)?', BUZZSAW here':'')+(threatAt(c,id)?', under threat':front.has(id)?`, ${SF.name} can reach it in ${RT.find(r=>r.to===id).t} turns`:''),transform:`translate(${x.toFixed(1)} ${y.toFixed(1)})`},L4);
   sv('circle',{r:R+16,fill:'transparent'},g);
   sv('circle',{r:R+(you?8:6),fill:F.css,'fill-opacity':you?.28:.16},g);
   if(cmd&&SF.order===id)sv('circle',{r:R+8,class:'m-target on'},g);else if(threatAt(c,id))sv('circle',{r:R+11,class:'m-threat'},g);
@@ -113,6 +113,14 @@ function drawMap(){const c=CAMP,svg=$('m-svg');svg.textContent='';const T0=c.tur
  for(const fl of c.fleets)if(fl.tr&&seenBy(c,fl,c.fac)){const[x,y]=fpos(fl),known=targetKnown(c,fl,c.fac),col=FACTIONS[fl.f].css;
   if(known){const[bx,by]=at(fl.tr.to),hot=fl.f===c.fac||c.owners[fl.tr.to]===c.fac;sv('line',{x1:x,y1:y,x2:bx,y2:by,stroke:col,'stroke-width':hot?2:1.2,'stroke-opacity':hot?.85:.45,'stroke-dasharray':'3 4',class:'m-route'},L3)}
   const left=fl.tr.arr-c.turn,n=fl.ships.length+(fl.pl?1:0);tag(fl,x,y,known?`${n} \u203a ${left<=0?'now':left+'t'}`:`${n} \u203a ?`)}
+ /* BUZZSAW: a toothed red disc with its strength, at a world or on its way to one */
+ if(sawUp(c)){const z=c.saw;let x,y;if(z.at){const[wx,wy]=at(z.at),R=worldR(z.at);x=wx-R-13;y=wy-R-9}else[x,y]=dispOf(truePos(c,z,T0));
+  if(z.tr){const[bx,by]=at(z.tr.to);sv('line',{x1:x,y1:y,x2:bx,y2:by,class:'m-sawroute'},L3)}
+  const left=z.tr?max(0,z.tr.arr-c.turn):0,label=`SAW ${z.pow}`+(z.tr?` \u203a ${left?left+'t':'now'}`:''),w=label.length*6+8,
+   g=sv('g',{class:'m-saw'+(c.focus==='saw'?' sel':''),transform:`translate(${x.toFixed(1)} ${y.toFixed(1)})`,tabindex:0,role:'button','aria-label':`BUZZSAW, strength ${z.pow}, `+(z.at?`at ${NODES[z.at].name}`:`heading for ${NODES[z.tr.to].name}`)},L5);
+  let d='';for(let i=0;i<20;i++){const a=i*PI/10,r=i%2?6.2:9.5;d+=(i?'L':'M')+(r*cos(a)).toFixed(1)+' '+(r*sin(a)).toFixed(1)}sv('path',{d:d+'Z',class:'m-sawdisc'},g);sv('circle',{r:3,fill:'#05070c'},g);
+  sv('rect',{x:11,y:-7,width:w,height:14,rx:3,class:'m-sawtag'},g);sv('text',{x:11+w/2,y:3.5,'text-anchor':'middle',class:'m-ftxt'},g).textContent=label;placed.push([x-10,y-10,x+11+w,y+10]);
+  const pick=e=>{e.stopPropagation();c.focus='saw';refreshMap()};g.addEventListener('click',pick);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}})}
  /* names last, placed where they do not cover anything */
  const ids=Object.keys(NODES).sort((a,b)=>(b===sel)-(a===sel)||mine(b)-mine(a));
  for(const id of ids){const n=NODES[id],[x,y]=at(id),R=worldR(id),w=n.name.length*6.2+4,cand=[[0,-R-7],[0,R+21],[R+6+w/2,4],[-R-6-w/2,4],[R+2+w/2,-R-4],[-R-2-w/2,-R-4],[R+2+w/2,R+14],[-R-2-w/2,R+14],[0,-R-19],[0,R+33]];let pk=cand[0],pc=1e9;
@@ -131,11 +139,11 @@ function drawSide(){const c=CAMP,me=FACTIONS[c.fac],role=roleOf(c),pf=playerFlee
  else{
   mv.append(txt('p',role==='captain'?`You fly with ${pf?pf.name:'your fleet'}. Command decides where it goes; you fight the battles it ends up in.`:role==='admiral'?`You command ${pf?pf.name:'your fleet'}: its moves, ships and upgrades. The rest of the war is run by command.`:'You run the whole war: every fleet, the treasury, defences and battle cards.','note m-role'));
   if(c.pending){mv.append(txt('h3','Battles this turn'));const bl=document.createElement('div');bl.className='m-blist';
-   c.pending.battles.forEach((b,i)=>{const r=document.createElement('div');r.className='m-brow'+(b.done?' done':'');const names=b.sides.map(s=>s.f===c.fac?'you':FACTIONS[s.f].adj);
+   c.pending.battles.forEach((b,i)=>{const r=document.createElement('div');r.className='m-brow'+(b.done?' done':'');const names=b.sides.map(s=>s.f==='saw'?'BUZZSAW':s.f===c.fac?'you':FACTIONS[s.f].adj);
     r.append(txt('b',b.deep?'Deep space':NODES[b.node].name),txt('span',` ${b.sides.length>2?b.sides.length+'-way: ':''}${names.join(' vs ')}`,'note'));
     if(b.done)r.append(txt('div',b.result||'Resolved','note'));
     else{const acts=document.createElement('div');acts.className='m-bact';let sel=null;
-     if(b.play){const hand=role==='grand'?c.cards[c.fac]:[];if(hand.length){sel=document.createElement('select');sel.append(new Option('No card',''));for(const k of new Set(hand))sel.append(new Option(`Play ${CARDS[k].name}`,k));acts.append(sel)}
+     if(b.play){const hand=role==='grand'&&!b.saw?c.cards[c.fac]:[];if(hand.length){sel=document.createElement('select');sel.append(new Option('No card',''));for(const k of new Set(hand))sel.append(new Option(`Play ${CARDS[k].name}`,k));acts.append(sel)}
       acts.append(btn('Fight it',()=>{audioInit();startFleetBattle(i,sel&&sel.value||null)}))}
      if(!b.must)acts.append(btn('Auto-resolve',()=>{autoBattle(c,b);if(!c.pending.battles.some(x=>!x.done&&x.play))resolvePending(c);refreshMap()},'ghost'));else acts.append(txt('span','Your fleet is in this one','note'));r.append(acts)}
     bl.append(r)});mv.append(bl);
@@ -147,7 +155,10 @@ function drawSide(){const c=CAMP,me=FACTIONS[c.fac],role=roleOf(c),pf=playerFlee
     if(commands(c,me)&&!me.auto&&seenBy(c,o,c.fac)){const pick=k.pick[me.id]||'avoid';acts.append(btn('Engage',()=>{k.pick[me.id]='engage';refreshMap()},pick==='engage'?'':'ghost'),btn('Slip past',()=>{k.pick[me.id]='avoid';refreshMap()},pick==='avoid'?'':'ghost'),txt('span','If only one side engages, the other loses 1 or 2 turns getting away.','note'))}
     else acts.append(txt('span',seenBy(c,o,c.fac)?'Command decides whether to engage.':'You cannot target what you cannot see.','note'));r.append(acts);mv.append(r)}}}
   const thr=[];for(const id in NODES)if(c.owners[id]===c.fac)for(const fl of inbound(c,id,c.fac))thr.push({id,fl});
-  if(thr.length){mv.append(txt('h3','Incoming'));mv.append(row('thr',thr.sort((a,b)=>a.fl.tr.arr-b.fl.tr.arr).map(({id,fl})=>{const t=fl.tr.arr-c.turn;return chip(`${NODES[id].name} \u2190 ${FACTIONS[fl.f].adj} ${fl.ships.length} \u00b7 ${t<=0?'now':t+'t'}`,FACTIONS[fl.f].css,c.selF===fl.id,()=>{c.selF=fl.id;c.focus='fleet';c.sel=id;refreshMap()})})))}
+  const zt=sawUp(c)&&c.saw.tr&&sawYours(c,c.saw.tr.to)?c.saw.tr:null;
+  if(thr.length||zt){mv.append(txt('h3','Incoming'));const chips=thr.sort((a,b)=>a.fl.tr.arr-b.fl.tr.arr).map(({id,fl})=>{const t=fl.tr.arr-c.turn;return chip(`${NODES[id].name} \u2190 ${FACTIONS[fl.f].adj} ${fl.ships.length} \u00b7 ${t<=0?'now':t+'t'}`,FACTIONS[fl.f].css,c.selF===fl.id,()=>{c.selF=fl.id;c.focus='fleet';c.sel=id;refreshMap()})});
+   if(zt){const t=zt.arr-c.turn;chips.unshift(chip(`${NODES[zt.to].name} \u2190 BUZZSAW ${c.saw.pow} \u00b7 ${t<=0?'now':t+'t'}`,'#ff2850',c.focus==='saw',()=>{c.focus='saw';c.sel=zt.to;refreshMap()}))}
+   mv.append(row('thr',chips))}
   const mineF=c.fleets.filter(x=>x.f===c.fac).sort((a,b)=>(b.pl|0)-(a.pl|0));
   mv.append(txt('h3',role==='grand'?'Your fleets':'Fleets of your navy'));
   mv.append(row('',mineF.map(fl=>{const where=fl.at?NODES[fl.at].name:`\u2192 ${NODES[fl.tr.to].name} ${max(0,fl.tr.arr-c.turn)}t`;return chip(`${fl.name}${fl.pl?' (you)':''} \u00b7 ${fl.ships.length+(fl.pl?1:0)} \u00b7 ${where}${fl.order?' \u2192 '+NODES[fl.order].name:''}`,me.css,c.selF===fl.id,()=>{c.selF=fl.id;c.focus='fleet';c.sel=fl.at||fl.tr.to;refreshMap()})})));
@@ -155,12 +166,18 @@ function drawSide(){const c=CAMP,me=FACTIONS[c.fac],role=roleOf(c),pf=playerFlee
    const hand=c.cards[c.fac];mv.append(txt('p',hand.length?'Cards in hand: '+hand.map(k=>CARDS[k].name).join(', ')+'. Play one when you fight; auto-resolved battles use them for you.':'No battle cards in hand.','note'));
    mv.append(row('',Object.keys(CARDS).map(k=>{const b=btn(`${CARDS[k].name}: ${CARDS[k].cost}`,()=>{c.cred[c.fac]-=CARDS[k].cost;hand.push(k);refreshMap()},'',c.cred[c.fac]<CARDS[k].cost||hand.length>=3);b.title=CARDS[k].tip;return b})))}}
  const info=$('m-info');info.textContent='';const F=selFleet(c);
- if(F&&c.focus==='fleet')fleetPanel(c,F,info,btn);else if(c.sel)worldPanel(c,c.sel,info,btn,chip,row);
+ if(F&&c.focus==='fleet')fleetPanel(c,F,info,btn);else if(c.focus==='saw'&&sawUp(c))sawPanel(c,info);else if(c.sel)worldPanel(c,c.sel,info,btn,chip,row);
  const st=$('m-standing');st.textContent='';const tot=Object.keys(NODES).length;
+ if(c.saw){const z=c.saw,r=document.createElement('div');r.className='m-row m-sawrow';const nm=txt('span','BUZZSAW');
+  r.append(nm,txt('span',sawUp(c)?`strength ${z.pow} \u00b7 ${z.at?NODES[z.at].name:'\u2192 '+NODES[z.tr.to].name}`:z.risen?`broken; back in about ${max(1,z.down-c.turn)} turn${z.down-c.turn>1?'s':''}`:'not yet seen','note'));st.append(r)}
  for(const f of FAC_IDS.slice().sort((a,b)=>held(c,b)-held(c,a))){const n=held(c,f),r=document.createElement('div');r.className='m-row';const nm=txt('span',FACTIONS[f].name+(f===c.fac?' (you)':''));nm.style.color=FACTIONS[f].css;
   const bar=document.createElement('i');bar.style.width=(n/tot*100)+'%';bar.style.background=FACTIONS[f].css;const bw=document.createElement('span');bw.className='m-bar';bw.append(bar);r.append(nm,bw,txt('span',`${n} \u00b7 ${c.fleets.filter(x=>x.f===f).length} fl`));st.append(r)}
  if(c.lead){const box=document.createElement('div');box.className='m-leaders';for(const f of FAC_IDS){const ch=c.chars[c.lead[f].ga],d=document.createElement('div');d.className='m-leader'+(alive(c,f)?'':' out');const nm=txt('span',ch.player?'You':ch.name.split(' ').pop());nm.style.color=FACTIONS[f].css;d.append(portraitEl(ch,52),nm);d.title=`${charName(ch)}, ${FACTIONS[f].name}`;box.append(d)}st.prepend(txt('div','Grand Admirals','m-subh'),box)}
  const ul=$('m-news');ul.textContent='';for(const line of c.news)ul.append(txt('li',line))}
+function sawPanel(c,info){const z=c.saw,h=txt('h3','BUZZSAW');h.style.color='#ff2850';
+ info.append(h,txt('p','The rogue Ares warship AI. It roams the debris fields eating wrecks, and attacks every fleet it finds at a world, whoever they fly for. It never takes a world.','note'));
+ info.append(txt('p',`Strength ${z.pow}. `+(z.at?`At ${NODES[z.at].name}.`:`Heading for ${NODES[z.tr.to].name}: ${z.tr.arr-c.turn<=0?'arrives this turn':`arrives in ${z.tr.arr-c.turn} turn${z.tr.arr-c.turn>1?'s':''}`}.`)));
+ info.append(txt('p','It goes for the richest wreck field it can reach, and grows by eating it. Fleets that end a turn where it is must fight it. Break it and it goes dark for a few turns, then rises again from the wrecks.','note'))}
 const shipsText=fl=>{const g=countKinds(fl.ships);return Object.entries(g).sort((a,b)=>POW[b[0]]-POW[a[0]]).map(([k,n])=>`${n} ${CLS[k].name.toLowerCase()}${n>1?'s':''}`).join(', ')||'no escorts'};
 function fleetPanel(c,fl,info,btn){const F=FACTIONS[fl.f],own=fl.f===c.fac,cmd=commands(c,fl)&&!c.pending,role=roleOf(c);
  const h=txt('h3',fl.name);h.style.color=F.css;info.append(h,txt('p',`${F.name}${fl.pl?' \u00b7 your ship flies with this fleet':''}`,'note'));
@@ -189,6 +206,7 @@ function fleetPanel(c,fl,info,btn){const F=FACTIONS[fl.f],own=fl.f===c.fac,cmd=c
 function worldPanel(c,id,info,btn,chip,row){const n=NODES[id],o=c.owners[id],F=FACTIONS[o],role=roleOf(c);info.append(txt('h3',n.name));
  const own=txt('p','');const ob=txt('b',F.name);ob.style.color=F.css;own.append(o===c.fac?'Held by your navy, ':'Held by the ',ob,` \u00b7 garrison ${c.gar[id]} of ${capOf(id)}`+(c.def[id]?` \u00b7 ${c.def[id]} station${c.def[id]>1?'s':''}`:'')+` \u00b7 ${incomeOf(id)} credits a turn`+(isYard(id)?' \u00b7 shipyard':''));info.append(own);
  if(n.note)info.append(txt('p',n.note,'note'));
+ if(sawUp(c)){const z=c.saw;if(z.at===id)info.append(txt('p','BUZZSAW is here. Any fleet that ends its turn here must fight it.','m-sawnote'));else if(z.tr&&z.tr.to===id){const t=z.tr.arr-c.turn;info.append(txt('p',`BUZZSAW is heading here: ${t<=0?'arrives this turn':`arrives in ${t} turn${t>1?'s':''}`}.`,'m-sawnote'))}}
  {const w=wreckAt(c,id);if(w){const t=wreckTurns(w);info.append(txt('p',`Wreck field: ${w>=12?'a heavy':w>=5?'a':'a thin'} drift of hulls from recent fighting (size ${w}). It clears in about ${t} turn${t>1?'s':''}.`,'note'))}}
  {const pf=selFleet(c);if(pf&&pf.f===c.fac&&pf.at&&pf.at!==id){const t=travelTurns(c,pf,pf.at,id,c.turn),w=travelTurns(c,pf,pf.at,id,c.turn+1);info.append(txt('p',`${pf.name} could reach it in ${t?t+' turn'+(t>1?'s':''):'this turn'}`+(w+1<t?`, or ${w+1} if it waits a turn for the orbits`:'')+'.','note'))}}
  const here=docked(c,id);if(here.length){info.append(txt('h3','Fleets here'));info.append(row('',here.map(fl=>chip(`${fl.name} \u00b7 ${FACTIONS[fl.f].adj} \u00b7 ${fl.ships.length+(fl.pl?1:0)}`,FACTIONS[fl.f].css,c.selF===fl.id,()=>{c.selF=fl.id;c.focus='fleet';refreshMap()})))) }

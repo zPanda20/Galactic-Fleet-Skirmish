@@ -79,6 +79,14 @@ body.yard #yard-ui{display:block}
 .m-eta{font:700 10px 'Chakra Petch',system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:#02040a;stroke-width:3px;pointer-events:none}
 .m-target.on{stroke:#fff;stroke-dasharray:none;stroke-width:2.4}
 .m-wreck{pointer-events:none}
+.m-saw{cursor:pointer;outline:none}
+.m-sawdisc{fill:#ff2850;stroke:#05070c;stroke-width:1;transform-box:fill-box;transform-origin:center;animation:mspin 4s linear infinite}
+.m-sawtag{fill:#ff2850;stroke:#05070c;stroke-width:1}
+.m-saw:focus-visible .m-sawtag,.m-saw.sel .m-sawtag{stroke:#fff;stroke-width:2.5}
+.m-sawroute{stroke:#ff2850;stroke-width:2;stroke-opacity:.8;stroke-dasharray:2 5;stroke-linecap:round;pointer-events:none}
+.m-sawnote{color:#ff6080}
+.m-sawrow span:first-child{color:#ff2850;font-weight:700}
+.k-saw{display:inline-block;width:14px;height:14px;margin:0 8px 0 4px;flex:none;border-radius:50%;background:radial-gradient(circle,#05070c 2.5px,#ff2850 3px);box-shadow:0 0 0 2px rgba(255,40,80,.35)}
 .k-wreck{display:inline-block;width:14px;height:14px;margin:0 8px 0 4px;flex:none;background:radial-gradient(circle at 25% 35%,#9aa1ab 1.6px,transparent 2.2px),radial-gradient(circle at 72% 28%,#ff9a50 1.3px,transparent 1.9px),radial-gradient(circle at 55% 78%,#9aa1ab 1.9px,transparent 2.5px),radial-gradient(circle at 18% 80%,#9aa1ab 1.2px,transparent 1.8px)}
 .m-battle{fill:none;stroke:#ffb020;stroke-width:2.4;stroke-dasharray:3 3;animation:mspin 3s linear infinite}
 .m-role{margin:0 0 10px!important}

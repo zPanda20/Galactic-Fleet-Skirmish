@@ -1,6 +1,6 @@
 # Galactic Fleet Skirmish: notes for Claude
 
-Luke's Expanse-style space fleet combat game for the browser. The live build is at **Alpha 2.12**: an arcade-feel 3D fleet battle (captain, gunner and admiral modes) inside a turn-based fleet war for the solar system. Read this whole file before changing anything.
+Luke's Expanse-style space fleet combat game for the browser. The live build is at **Alpha 2.13**: an arcade-feel 3D fleet battle (captain, gunner and admiral modes) inside a turn-based fleet war for the solar system. Read this whole file before changing anything.
 
 ## How Luke works
 
@@ -78,6 +78,7 @@ The railgun (Ares), missile-swarm (Jovian) and brawler (Terran) doctrines form a
 - Simultaneous turns. Every faction gives orders, then all move at once. Moves inside one planet's system arrive the same turn. Moves between planets take turns by distance, so waiting for a better alignment can be faster.
 - Every faction has several fleets that it can build and upgrade with credits earned from its worlds. Fleets that end a turn at the same world fight, and several factions there make a multi-way battle. Battles can be auto-resolved.
 - Hold 14 worlds to win. Saved in the browser.
+- BUZZSAW roams the war map (Luke's calls, Alpha 2.13): it wakes in the Callisto debris, hunts wreck fields and eats them to grow, and attacks every fleet at the world it sits on, whoever they fly for. It never takes or damages worlds. Its strength grows from wrecks; no ships visibly join it. Broken, it goes dark for a few turns and rises again from the biggest wreck field.
 - Each faction has a fixed, named Grand Admiral with a portrait, and two named successors. If the Grand Admiral dies in combat, the next successor takes over. Fleets of three ships or fewer are led by captains.
 
 **Flagships (planned):** Phobos Lance (Ares), Everest (Terran), Callisto (Jovian), Lucifer (Morningstar), Enceladus Yard (Kronos), Old Iron (Belt), and the Saw Core (BUZZSAW boss, already in).
