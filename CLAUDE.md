@@ -1,6 +1,6 @@
 # Galactic Fleet Skirmish: notes for Claude
 
-Luke's Expanse-style space fleet combat game for the browser. The live build is at **Alpha 2.11**: an arcade-feel 3D fleet battle (captain, gunner and admiral modes) inside a turn-based fleet war for the solar system. Read this whole file before changing anything.
+Luke's Expanse-style space fleet combat game for the browser. The live build is at **Alpha 2.12**: an arcade-feel 3D fleet battle (captain, gunner and admiral modes) inside a turn-based fleet war for the solar system. Read this whole file before changing anything.
 
 ## How Luke works
 
@@ -35,7 +35,7 @@ If a change alters the shape of the campaign save, bump the save version and key
 
 ## Files
 
-The README has the file-by-file table. Keep it current, including the version number in its title (it still says 2.6).
+The README has the file-by-file table. Keep it current, including the version number in its title.
 
 ## Portraits
 

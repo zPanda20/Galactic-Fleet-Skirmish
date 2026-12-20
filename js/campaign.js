@@ -98,6 +98,14 @@ const seenBy=(c,fl,f)=>fl.f===f||!fl.tr||!upg(fl,'stealth');
 const targetKnown=(c,fl,f)=>fl.f===f||!fl.tr||seenBy(c,fl,f)&&(c.turn-fl.tr.dep>=3||fl.tr.arr-c.turn<=2);
 /* where a docked fleet can go this turn, how long it takes, and how long it would take if it waited a turn */
 function routes(c,fl){if(!fl.at)return[];return Object.keys(NODES).filter(id=>id!==fl.at).map(to=>({to,t:travelTurns(c,fl,fl.at,to,c.turn),wait:travelTurns(c,fl,fl.at,to,c.turn+1)}))}
+/* ---------- wreck fields: ships lost in a battle at a world leave wreckage there, which drifts apart over a few turns.
+   Size is the strength of the hulls lost (a corvette 1, a cruiser 8). Deep-space battles leave none. ---------- */
+const WRECK_FADE=.7,WRECK_MAX=40;
+function addWrecks(c,id,fls){if(!id||!NODES[id])return;let w=0;for(const fl of fls)if(fl)for(const s of fl.ships)if((s.dead||s.hp<=0)&&!s.temp)w+=POW[s.kind]||1;
+ if(w>0){c.wrecks=c.wrecks||{};c.wrecks[id]=min(WRECK_MAX,(c.wrecks[id]||0)+w)}}
+function fadeWrecks(c){const W=c.wrecks||{};for(const id in W){const n=Math.floor(W[id]*WRECK_FADE);if(n>0)W[id]=n;else delete W[id]}}
+const wreckAt=(c,id)=>(c.wrecks&&c.wrecks[id])||0;
+const wreckTurns=n=>{let t=0;while(n>0){n=Math.floor(n*WRECK_FADE);t++}return t};
 const held=(c,f)=>Object.keys(c.owners).filter(id=>c.owners[id]===f).length;
 const alive=(c,f)=>held(c,f)>0||c.fleets.some(x=>x.f===f);
 
@@ -157,7 +165,7 @@ function newCampaign(fac,role){const owners={},gar={},def={},cred={},cards={};
  for(const id in NODES){owners[id]=NODES[id].f;gar[id]=NODES[id].home?4:NODES[id].ruin?1:2;def[id]=NODES[id].home?1:0}
  for(const f of FAC_IDS){cred[f]=START_CRED;cards[f]=[]}
  CAMP={v:2,fac,turn:1,owners,gar,def,cred,cards,fleets:[],nid:1,fnum:{},floor:role==='grand'?4:role==='admiral'?2:0,hull:CLS.player.hp,scrap:60,load:{...S.load},kills:0,earned:0,battles:0,won:0,
-  rec:{taken:0,held:0,clean:0,big:0},news:[`Turn 1. The Solar Accord is gone. ${FACTIONS[fac].name} goes to war.`],over:'',sel:null,selF:null,pending:null};
+  rec:{taken:0,held:0,clean:0,big:0},wrecks:{},news:[`Turn 1. The Solar Accord is gone. ${FACTIONS[fac].name} goes to war.`],over:'',sel:null,selF:null,pending:null};
  const c=CAMP;
  for(const f of FAC_IDS){const home=Object.keys(NODES).find(id=>NODES[id].home&&NODES[id].f===f);if(!home)continue;
   addFleet(c,f,home,['destroyer','frigate','corvette','corvette']);
@@ -165,7 +173,7 @@ function newCampaign(fac,role){const owners={},gar={},def={},cred={},cards={};
  {const home=Object.keys(NODES).find(id=>NODES[id].home&&NODES[id].f===fac),pf=addFleet(c,fac,home,['frigate','corvette','corvette']);pf.pl=true}
  initLeaders(c);c.selF=playerFleet(c).id;saveCampaign();return c}
 function saveCampaign(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(CAMP))}catch(e){}}
-function loadCampaign(){try{const c=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(c&&c.v===2&&c.owners&&FACTIONS[c.fac]){initLeaders(c);return c}}catch(e){}return null}
+function loadCampaign(){try{const c=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(c&&c.v===2&&c.owners&&FACTIONS[c.fac]){initLeaders(c);if(!c.wrecks||typeof c.wrecks!=='object')c.wrecks={};return c}}catch(e){}return null}
 
 /* ---------- faction AI: spending and orders ---------- */
 const DOCTRINE={ares:['destroyer','frigate','corvette'],terran:['corvette','destroyer','frigate'],jovian:['arsenal','frigate','corvette'],kronos:['frigate','destroyer','corvette'],morningstar:['frigate','corvette','destroyer'],belt:['corvette','frigate','destroyer']};
@@ -201,7 +209,7 @@ function aiOrders(c,f){
   if(best)fl.order=best}}
 
 /* ---------- a turn: everyone has given orders, now everything moves at once ---------- */
-function endTurn(c){if(c.over||c.pending)return;const news=[];
+function endTurn(c){if(c.over||c.pending)return;const news=[];fadeWrecks(c);
  for(const f of FAC_IDS)if(alive(c,f)){aiSpend(c,f);aiOrders(c,f)}
  {const p=playerFleet(c);if(p&&!commands(c,p)&&p.order){const r=routes(c,p).find(r=>r.to===p.order);news.push(`Command has ordered ${p.name}, with you aboard, to ${NODES[p.order].name}${r&&r.t?`: ${r.t} turn${r.t>1?'s':''} out`:' this turn'}.`)}}
  const deep=resolveContacts(c,news);
@@ -265,6 +273,7 @@ function autoBattle(c,b){const id=b.node,own=b.deep?null:c.owners[id],N=b.deep?'
  for(const sd of sides)for(const x of sd.u){if(x.s){if(x.hp<=x.max*.04)x.s.dead=true;else x.s.hp=x.mx*x.hp/x.max}if(x.pl)c.hull=x.hp>0?max(1,Math.round(CLS.player.hp*x.hp/x.max)):Math.round(CLS.player.hp*.35)}
  const ownSide=sides.find(s=>s.f===own);if(ownSide){c.gar[id]=max(1,ownSide.u.filter(x=>x.gar&&x.hp>0).length);c.def[id]=ownSide.u.filter(x=>x.st&&x.hp>0).length}
  {const dn=[];commanderDeaths(c,[].concat(...sides.map(s=>s.fls)),b.deep?'in deep space':'at '+N,dn);b.deaths=dn}
+ if(!b.deep)addWrecks(c,id,[].concat(...sides.map(s=>s.fls)));
  prune(c);
  const names=sides.map(s=>FACTIONS[s.f].adj),lost=sides.map(s=>s.u.filter(x=>x.s&&x.s.dead).length);
  let line;
@@ -321,6 +330,7 @@ if(!b.deep&&own!==c.fac&&outcome!=='won'){const fo=W.foes.find(x=>x.sd.f===own);
  commanderDeaths(c,W.foes.map(fo=>fo.sd.fl).flat().concat(W.mine).map(i=>fleetById(c,i)).filter(Boolean),b.deep?'in deep space':'at '+n.name,dn);
  c.kills+=S.kills;c.earned+=S.earned||0;c.battles++;c.load={...S.load};
  c.hull=outcome==='lost'?Math.round(CLS.player.hp*.35):clamp(Math.round(P.hp),1,CLS.player.hp);c.scrap=outcome==='lost'?Math.floor(S.scrap*.7):S.scrap;
+ if(!b.deep)addWrecks(c,b.node,W.foes.map(fo=>fo.sd.fl).flat().concat(W.mine).map(i=>fleetById(c,i)));
  prune(c);let head,body;
  if(outcome==='won'&&b.deep){c.won++;head='Victory in deep space';body='The enemy fleet was destroyed in open space.'}
  else if(outcome==='won'){c.won++;if(own!==c.fac){const prize=40+20*(NODES[b.node].home?4:2);c.owners[b.node]=c.fac;c.gar[b.node]=1;c.def[b.node]=0;c.scrap+=prize;head=`${n.name} taken`;body=`Every hostile ship at ${n.name} is gone and it flies your colours. Prize money: ${prize} scrap.`}

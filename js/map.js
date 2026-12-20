@@ -56,6 +56,7 @@ const DRK=[[0,0],[52,44],[85,74],[122,110],[165,152],[210,194],[282,244],[352,29
 function dispOf([x,y]){const r=hypot(x,y),a=Math.atan2(y,x);let d=DRK[DRK.length-1][1];for(let i=1;i<DRK.length;i++)if(r<=DRK[i][0]){const[r0,d0]=DRK[i-1],[r1,d1]=DRK[i];d=d0+(d1-d0)*(r-r0)/(r1-r0);break}return[MAPC.x+d*cos(a),MAPC.y+d*sin(a)*SQ]}
 function drawMap(){const c=CAMP,svg=$('m-svg');svg.textContent='';const T0=c.turn,L=mapLayout(T0),at=id=>L.pos[id];
  const defs=sv('defs',{},svg),gr=sv('radialGradient',{id:'sunG'},defs);sv('stop',{offset:'0','stop-color':'#fff4d0'},gr);sv('stop',{offset:'.3','stop-color':'#ffb44a','stop-opacity':'.85'},gr);sv('stop',{offset:'1','stop-color':'#ff7a20','stop-opacity':'0'},gr);
+ {const wg=sv('radialGradient',{id:'wreckG'},defs);sv('stop',{offset:'0','stop-color':'#c8b8a0','stop-opacity':'.28'},wg);sv('stop',{offset:'1','stop-color':'#c8b8a0','stop-opacity':'0'},wg)}
  const grad=(id,c1,c2)=>{const g=sv('radialGradient',{id,cx:'.35',cy:'.35'},defs);sv('stop',{offset:'0','stop-color':c1},g);sv('stop',{offset:'1','stop-color':c2},g);return`url(#${id})`};
  const sel=c.sel&&NODES[c.sel]?c.sel:null,mine=id=>c.owners[id]===c.fac,SF=selFleet(c),cmd=SF&&SF.at&&commands(c,SF)&&!c.pending&&c.focus==='fleet',RT=cmd?routes(c,SF):[],front=new Set(RT.map(r=>r.to)),placed=[];
  const L1=sv('g',{},svg),L2=sv('g',{},svg),L3=sv('g',{},svg),L4=sv('g',{},svg),L5=sv('g',{},svg);
@@ -74,6 +75,14 @@ function drawMap(){const c=CAMP,svg=$('m-svg');svg.textContent='';const T0=c.tur
    for(let i=-1;i<=1;i++)sv('line',{x1:s.x-o.s*.7,y1:s.y+i*o.s*.28,x2:s.x+o.s*.7,y2:s.y+i*o.s*.28,stroke:'rgba(0,0,0,.18)','stroke-width':1.6},L1);
    placed.push([s.x-o.s*.8,s.y-o.s*.8,s.x+o.s*.8,s.y+o.s*.8]);
    const ly=s.y+SYS_R[k]+worldR(s.moons[0])+22,w=k.length*9;sv('text',{x:s.x,y:ly,'text-anchor':'middle',class:'m-zone'},L1).textContent=k.toUpperCase();placed.push([s.x-w/2,ly-11,s.x+w/2,ly+3])}}
+ /* wreck fields: shards of hull on the sunward-left of a world, more and brighter the bigger the field.
+    Each world's shards are seeded from its id so they hold still between redraws. */
+ for(const id in NODES){const n=wreckAt(c,id);if(!n)continue;const[x,y]=at(id),R=worldR(id),k=clamp(Math.ceil(n/2),3,14),op=.4+.6*min(1,n/12),g=sv('g',{class:'m-wreck',opacity:op.toFixed(2)},L2);
+  let sd=0;for(const ch of id)sd=(sd*31+ch.charCodeAt(0))>>>0;const R1=()=>(sd=(sd*1103515245+12345)>>>0)/4294967296;
+  const sp=10+min(n,20)*.5,hx=x-R-6-sp*.45;sv('ellipse',{cx:hx,cy:y,rx:sp*.75+4,ry:R*.9+6,fill:'url(#wreckG)'},g);
+  for(let i=0;i<k;i++){const a=PI*(.7+.6*(i+R1()*.8)/k),d=R+7+R1()*sp,sx=x+d*cos(a),sy=y+d*sin(a),s=2.6+R1()*2.8,r=R1()*360,hot=i%3===0&&n>=4;
+   sv('path',{d:`M${-s} ${-s*.4} L${s} ${-s*.8} L${s*.3} ${s*.9} L${-s*.6} ${s*.5}Z`,transform:`translate(${sx.toFixed(1)} ${sy.toFixed(1)}) rotate(${r.toFixed(0)})`,fill:hot?'#ff9a50':'#b4bac4',stroke:'#05070c','stroke-width':.6},g)}
+  placed.push([x-R-7-sp,y-R*.9-8,x-R*.5,y+R*.9+8])}
  /* battles this turn */
  const fpos=fl=>fl.at?at(fl.at):dispOf(truePos(c,fl,T0));
  if(c.pending)for(const b of c.pending.battles){if(b.done)continue;let x,y,R;if(b.deep){const ps=b.fls.map(i=>fleetById(c,i)).filter(Boolean).map(fpos);if(!ps.length)continue;x=ps.reduce((a,p)=>a+p[0],0)/ps.length;y=ps.reduce((a,p)=>a+p[1],0)/ps.length;R=16}else{[x,y]=at(b.node);R=worldR(b.node)+15}sv('circle',{cx:x,cy:y,r:R,class:'m-battle'},L3)}
@@ -81,7 +90,7 @@ function drawMap(){const c=CAMP,svg=$('m-svg');svg.textContent='';const T0=c.tur
  for(const k of c.contacts||[]){const a=fleetById(c,k.a),b=fleetById(c,k.b);if(!a||!b||!seenBy(c,a,c.fac)||!seenBy(c,b,c.fac))continue;const[ax,ay]=fpos(a),[bx,by]=fpos(b);sv('line',{x1:ax,y1:ay,x2:bx,y2:by,class:'m-contact'},L3)}
  /* worlds */
  for(const id in NODES){const n=NODES[id],o=c.owners[id],F=FACTIONS[o],A=ARENAS[id]||{},[x,y]=at(id),R=worldR(id),you=o===c.fac,
-   g=sv('g',{class:'m-node'+(sel===id?' sel':'')+(you?' mine':''),tabindex:0,role:'button','aria-label':`${n.name}, held by the ${you?'you':F.name}, garrison ${c.gar[id]}`+(threatAt(c,id)?', under threat':front.has(id)?`, ${SF.name} can reach it in ${RT.find(r=>r.to===id).t} turns`:''),transform:`translate(${x.toFixed(1)} ${y.toFixed(1)})`},L4);
+   g=sv('g',{class:'m-node'+(sel===id?' sel':'')+(you?' mine':''),tabindex:0,role:'button','aria-label':`${n.name}, held by the ${you?'you':F.name}, garrison ${c.gar[id]}`+(wreckAt(c,id)?', wreck field':'')+(threatAt(c,id)?', under threat':front.has(id)?`, ${SF.name} can reach it in ${RT.find(r=>r.to===id).t} turns`:''),transform:`translate(${x.toFixed(1)} ${y.toFixed(1)})`},L4);
   sv('circle',{r:R+16,fill:'transparent'},g);
   sv('circle',{r:R+(you?8:6),fill:F.css,'fill-opacity':you?.28:.16},g);
   if(cmd&&SF.order===id)sv('circle',{r:R+8,class:'m-target on'},g);else if(threatAt(c,id))sv('circle',{r:R+11,class:'m-threat'},g);
@@ -179,7 +188,9 @@ function fleetPanel(c,fl,info,btn){const F=FACTIONS[fl.f],own=fl.f===c.fac,cmd=c
   else info.append(txt('p','New ships and upgrades are bought at your shipyard worlds (capitals, Luna Yards, Miranda Dark, Triton Deep).','note'))}}
 function worldPanel(c,id,info,btn,chip,row){const n=NODES[id],o=c.owners[id],F=FACTIONS[o],role=roleOf(c);info.append(txt('h3',n.name));
  const own=txt('p','');const ob=txt('b',F.name);ob.style.color=F.css;own.append(o===c.fac?'Held by your navy, ':'Held by the ',ob,` \u00b7 garrison ${c.gar[id]} of ${capOf(id)}`+(c.def[id]?` \u00b7 ${c.def[id]} station${c.def[id]>1?'s':''}`:'')+` \u00b7 ${incomeOf(id)} credits a turn`+(isYard(id)?' \u00b7 shipyard':''));info.append(own);
- if(n.note)info.append(txt('p',n.note,'note'));{const pf=selFleet(c);if(pf&&pf.f===c.fac&&pf.at&&pf.at!==id){const t=travelTurns(c,pf,pf.at,id,c.turn),w=travelTurns(c,pf,pf.at,id,c.turn+1);info.append(txt('p',`${pf.name} could reach it in ${t?t+' turn'+(t>1?'s':''):'this turn'}`+(w+1<t?`, or ${w+1} if it waits a turn for the orbits`:'')+'.','note'))}}
+ if(n.note)info.append(txt('p',n.note,'note'));
+ {const w=wreckAt(c,id);if(w){const t=wreckTurns(w);info.append(txt('p',`Wreck field: ${w>=12?'a heavy':w>=5?'a':'a thin'} drift of hulls from recent fighting (size ${w}). It clears in about ${t} turn${t>1?'s':''}.`,'note'))}}
+ {const pf=selFleet(c);if(pf&&pf.f===c.fac&&pf.at&&pf.at!==id){const t=travelTurns(c,pf,pf.at,id,c.turn),w=travelTurns(c,pf,pf.at,id,c.turn+1);info.append(txt('p',`${pf.name} could reach it in ${t?t+' turn'+(t>1?'s':''):'this turn'}`+(w+1<t?`, or ${w+1} if it waits a turn for the orbits`:'')+'.','note'))}}
  const here=docked(c,id);if(here.length){info.append(txt('h3','Fleets here'));info.append(row('',here.map(fl=>chip(`${fl.name} \u00b7 ${FACTIONS[fl.f].adj} \u00b7 ${fl.ships.length+(fl.pl?1:0)}`,FACTIONS[fl.f].css,c.selF===fl.id,()=>{c.selF=fl.id;c.focus='fleet';refreshMap()})))) }
  const inc=c.fleets.filter(x=>x.tr&&x.tr.to===id&&targetKnown(c,x,c.fac));if(inc.length){info.append(txt('h3','On the way here'));info.append(row('',inc.map(fl=>chip(`${FACTIONS[fl.f].adj} ${fl.name} \u00b7 ${fl.ships.length} \u00b7 ${max(0,fl.tr.arr-c.turn)}t`,FACTIONS[fl.f].css,c.selF===fl.id,()=>{c.selF=fl.id;c.focus='fleet';refreshMap()}))))}
  info.append(txt('p',`Defence strength ${Math.round(defPow(c,id))}.`,'note'));
