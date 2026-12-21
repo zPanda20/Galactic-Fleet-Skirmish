@@ -1,4 +1,4 @@
-# Galactic Fleet Skirmish (Fleet alpha 2.13)
+# Galactic Fleet Skirmish (Fleet alpha 2.14)
 
 An Expanse-style space fleet combat game in the browser, built with Three.js r128 (loaded from jsDelivr).
 
@@ -24,8 +24,8 @@ Open `index.html` through any static host (GitHub Pages works as is). There's no
 | `js/modes.js` | Ranks and Gunner mode: autopilot, manned turrets, prompts |
 | `js/fleet.js` | Your squadron and Admiral mode: orders, tactical view, taking command |
 | `js/hud.js` | Faction HUD skins and reticles |
-| `js/campaign.js` | Fleet war: worlds, orbiting lanes, travel times, fleets, economy, wreck fields, BUZZSAW on the map, faction AI, auto-resolve, battle bridge, saving |
-| `js/map.js` | War map screen (including wreck fields and BUZZSAW), refit and result screens, title buttons, Shipyard viewer |
+| `js/campaign.js` | Fleet war: worlds, orbiting lanes, travel times, fleets, economy, wreck fields, BUZZSAW on the map, Kronos contracts, faction AI, auto-resolve, battle bridge, saving |
+| `js/map.js` | War map screen (including wreck fields, BUZZSAW and Kronos contracts), refit and result screens, title buttons, Shipyard viewer |
 | `js/main.js` | Main loop and start-up |
 
 The scripts are plain classic scripts that share globals, so keep them in this load order.

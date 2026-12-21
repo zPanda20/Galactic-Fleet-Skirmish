@@ -104,14 +104,14 @@ function drawMap(){const c=CAMP,svg=$('m-svg');svg.textContent='';const T0=c.tur
   if(front.has(id)){const r=RT.find(r=>r.to===id),w=sv('text',{x:0,y:R+17,'text-anchor':'middle',class:'m-eta'},g);w.textContent=r.t?`${r.t}t`+(r.wait+1<r.t?`\u00b7${r.wait+1}w`:''):'now';placed.push([x-18,y+R+6,x+18,y+R+19])}
   const pick=()=>{if(front.has(id)){SF.order=SF.order===id?null:id;if(SF.order)SF.auto=false}c.sel=id;c.focus=front.has(id)?'fleet':'world';refreshMap()};g.addEventListener('click',pick);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}})}
  /* fleets: tags beside the world they are at, or on the line they are travelling */
- const tag=(fl,x,y,label)=>{const F=FACTIONS[fl.f],w=label.length*6+10,g=sv('g',{class:'m-fleet'+(SF===fl?' sel':'')+(fl.pl?' pl':''),transform:`translate(${(x-w/2).toFixed(1)} ${(y-7).toFixed(1)})`,tabindex:0,role:'button','aria-label':`${F.adj} ${fl.name}, ${fl.ships.length} ships`},L5);
-  sv('rect',{width:w,height:14,rx:3,fill:F.css,stroke:fl.pl?'#fff':SF===fl?'#fff':'#05070c','stroke-width':fl.pl||SF===fl?2:1},g);sv('text',{x:w/2,y:10.5,'text-anchor':'middle',class:'m-ftxt'},g).textContent=label;
+ const tag=(fl,x,y,label)=>{const F=FACTIONS[fl.f],w=label.length*6+10,g=sv('g',{class:'m-fleet'+(SF===fl?' sel':'')+(fl.pl?' pl':''),transform:`translate(${(x-w/2).toFixed(1)} ${(y-7).toFixed(1)})`,tabindex:0,role:'button','aria-label':`${F.adj} ${fl.name}, ${fl.ships.length} ships`+(fl.hire?`, on contract to the ${FACTIONS[fl.hire.by].name}`:'')},L5);
+  sv('rect',{width:w,height:14,rx:3,fill:F.css,stroke:fl.pl||SF===fl?'#fff':fl.hire?FACTIONS[fl.hire.by].css:'#05070c','stroke-width':fl.pl||SF===fl||fl.hire?2:1,'stroke-dasharray':fl.hire&&SF!==fl?'4 2':'none'},g);sv('text',{x:w/2,y:10.5,'text-anchor':'middle',class:'m-ftxt'},g).textContent=label;
   placed.push([x-w/2,y-7,x+w/2,y+7]);const pick=e=>{e.stopPropagation();c.selF=fl.id;c.focus='fleet';refreshMap()};g.addEventListener('click',pick);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}})};
  const here={};for(const fl of c.fleets)if(fl.at)(here[fl.at]=here[fl.at]||[]).push(fl);
- for(const id in here){const[x,y]=at(id),R=worldR(id),list=here[id].sort((a,b)=>(b.f===c.fac)-(a.f===c.fac));list.forEach((fl,i)=>{const lab=String(fl.ships.length+(fl.pl?1:0));tag(fl,x+R+13+(i%3)*19,y-R-4+Math.floor(i/3)*16,lab)});
-  for(const fl of list)if(fl.order&&fl.f===c.fac){const[bx,by]=at(fl.order);sv('line',{x1:x,y1:y,x2:bx,y2:by,stroke:FACTIONS[fl.f].css,'stroke-width':2.4,'stroke-dasharray':'6 4',class:'m-route'},L3)}}
+ for(const id in here){const[x,y]=at(id),R=worldR(id),list=here[id].sort((a,b)=>(sideOf(b)===c.fac)-(sideOf(a)===c.fac));list.forEach((fl,i)=>{const lab=String(fl.ships.length+(fl.pl?1:0));tag(fl,x+R+13+(i%3)*19,y-R-4+Math.floor(i/3)*16,lab)});
+  for(const fl of list)if(fl.order&&sideOf(fl)===c.fac){const[bx,by]=at(fl.order);sv('line',{x1:x,y1:y,x2:bx,y2:by,stroke:FACTIONS[fl.f].css,'stroke-width':2.4,'stroke-dasharray':'6 4',class:'m-route'},L3)}}
  for(const fl of c.fleets)if(fl.tr&&seenBy(c,fl,c.fac)){const[x,y]=fpos(fl),known=targetKnown(c,fl,c.fac),col=FACTIONS[fl.f].css;
-  if(known){const[bx,by]=at(fl.tr.to),hot=fl.f===c.fac||c.owners[fl.tr.to]===c.fac;sv('line',{x1:x,y1:y,x2:bx,y2:by,stroke:col,'stroke-width':hot?2:1.2,'stroke-opacity':hot?.85:.45,'stroke-dasharray':'3 4',class:'m-route'},L3)}
+  if(known){const[bx,by]=at(fl.tr.to),hot=sideOf(fl)===c.fac||c.owners[fl.tr.to]===c.fac;sv('line',{x1:x,y1:y,x2:bx,y2:by,stroke:col,'stroke-width':hot?2:1.2,'stroke-opacity':hot?.85:.45,'stroke-dasharray':'3 4',class:'m-route'},L3)}
   const left=fl.tr.arr-c.turn,n=fl.ships.length+(fl.pl?1:0);tag(fl,x,y,known?`${n} \u203a ${left<=0?'now':left+'t'}`:`${n} \u203a ?`)}
  /* BUZZSAW: a toothed red disc with its strength, at a world or on its way to one */
  if(sawUp(c)){const z=c.saw;let x,y;if(z.at){const[wx,wy]=at(z.at),R=worldR(z.at);x=wx-R-13;y=wy-R-9}else[x,y]=dispOf(truePos(c,z,T0));
@@ -148,8 +148,8 @@ function drawSide(){const c=CAMP,me=FACTIONS[c.fac],role=roleOf(c),pf=playerFlee
      if(!b.must)acts.append(btn('Auto-resolve',()=>{autoBattle(c,b);if(!c.pending.battles.some(x=>!x.done&&x.play))resolvePending(c);refreshMap()},'ghost'));else acts.append(txt('span','Your fleet is in this one','note'));r.append(acts)}
     bl.append(r)});mv.append(bl);
    const mustLeft=c.pending.battles.some(b=>!b.done&&b.must);mv.append(btn(mustLeft?'Fight your battle first':'Auto-resolve the rest and finish the turn',()=>{resolvePending(c);refreshMap()},'ghost',mustLeft))}
-  {const ks=(c.contacts||[]).map(k=>({k,a:fleetById(c,k.a),b:fleetById(c,k.b)})).filter(x=>x.a&&x.b&&(x.a.f===c.fac||x.b.f===c.fac));
-   if(ks.length&&!c.pending){mv.append(txt('h3','Contacts in deep space'));for(const{k,a,b}of ks){const me=a.f===c.fac?a:b,o=me===a?b:a,r=document.createElement('div');r.className='m-brow';
+  {const ks=(c.contacts||[]).map(k=>({k,a:fleetById(c,k.a),b:fleetById(c,k.b)})).filter(x=>x.a&&x.b&&(sideOf(x.a)===c.fac||sideOf(x.b)===c.fac));
+   if(ks.length&&!c.pending){mv.append(txt('h3','Contacts in deep space'));for(const{k,a,b}of ks){const me=sideOf(a)===c.fac?a:b,o=me===a?b:a,r=document.createElement('div');r.className='m-brow';
     r.append(txt('b',me.name),txt('span',seenBy(c,o,c.fac)?` near the ${FACTIONS[o.f].adj} ${o.name} (strength ${Math.round(fleetPow(c,o))} vs ${Math.round(fleetPow(c,me))})`:' senses a hidden fleet nearby','note'));
     const acts=document.createElement('div');acts.className='m-bact';
     if(commands(c,me)&&!me.auto&&seenBy(c,o,c.fac)){const pick=k.pick[me.id]||'avoid';acts.append(btn('Engage',()=>{k.pick[me.id]='engage';refreshMap()},pick==='engage'?'':'ghost'),btn('Slip past',()=>{k.pick[me.id]='avoid';refreshMap()},pick==='avoid'?'':'ghost'),txt('span','If only one side engages, the other loses 1 or 2 turns getting away.','note'))}
@@ -159,12 +159,13 @@ function drawSide(){const c=CAMP,me=FACTIONS[c.fac],role=roleOf(c),pf=playerFlee
   if(thr.length||zt){mv.append(txt('h3','Incoming'));const chips=thr.sort((a,b)=>a.fl.tr.arr-b.fl.tr.arr).map(({id,fl})=>{const t=fl.tr.arr-c.turn;return chip(`${NODES[id].name} \u2190 ${FACTIONS[fl.f].adj} ${fl.ships.length} \u00b7 ${t<=0?'now':t+'t'}`,FACTIONS[fl.f].css,c.selF===fl.id,()=>{c.selF=fl.id;c.focus='fleet';c.sel=id;refreshMap()})});
    if(zt){const t=zt.arr-c.turn;chips.unshift(chip(`${NODES[zt.to].name} \u2190 BUZZSAW ${c.saw.pow} \u00b7 ${t<=0?'now':t+'t'}`,'#ff2850',c.focus==='saw',()=>{c.focus='saw';c.sel=zt.to;refreshMap()}))}
    mv.append(row('thr',chips))}
-  const mineF=c.fleets.filter(x=>x.f===c.fac).sort((a,b)=>(b.pl|0)-(a.pl|0));
+  const mineF=c.fleets.filter(x=>sideOf(x)===c.fac).sort((a,b)=>(b.pl|0)-(a.pl|0));
   mv.append(txt('h3',role==='grand'?'Your fleets':'Fleets of your navy'));
-  mv.append(row('',mineF.map(fl=>{const where=fl.at?NODES[fl.at].name:`\u2192 ${NODES[fl.tr.to].name} ${max(0,fl.tr.arr-c.turn)}t`;return chip(`${fl.name}${fl.pl?' (you)':''} \u00b7 ${fl.ships.length+(fl.pl?1:0)} \u00b7 ${where}${fl.order?' \u2192 '+NODES[fl.order].name:''}`,me.css,c.selF===fl.id,()=>{c.selF=fl.id;c.focus='fleet';c.sel=fl.at||fl.tr.to;refreshMap()})})));
+  mv.append(row('',mineF.map(fl=>{const where=fl.at?NODES[fl.at].name:`\u2192 ${NODES[fl.tr.to].name} ${max(0,fl.tr.arr-c.turn)}t`;return chip(`${fl.hire?'Kronos ':''}${fl.name}${fl.pl?' (you)':''} \u00b7 ${fl.ships.length+(fl.pl?1:0)} \u00b7 ${where}${fl.order?' \u2192 '+NODES[fl.order].name:''}`,FACTIONS[fl.f].css,c.selF===fl.id,()=>{c.selF=fl.id;c.focus='fleet';c.sel=fl.at||fl.tr.to;refreshMap()})})));
   if(role==='grand'){mv.append(txt('h3',`Treasury ${c.cred[c.fac]} \u00b7 +${Object.keys(c.owners).filter(i=>c.owners[i]===c.fac).reduce((a,i)=>a+incomeOf(i),0)} a turn`));
    const hand=c.cards[c.fac];mv.append(txt('p',hand.length?'Cards in hand: '+hand.map(k=>CARDS[k].name).join(', ')+'. Play one when you fight; auto-resolved battles use them for you.':'No battle cards in hand.','note'));
-   mv.append(row('',Object.keys(CARDS).map(k=>{const b=btn(`${CARDS[k].name}: ${CARDS[k].cost}`,()=>{c.cred[c.fac]-=CARDS[k].cost;hand.push(k);refreshMap()},'',c.cred[c.fac]<CARDS[k].cost||hand.length>=3);b.title=CARDS[k].tip;return b})))}}
+   mv.append(row('',Object.keys(CARDS).map(k=>{const b=btn(`${CARDS[k].name}: ${CARDS[k].cost}`,()=>{c.cred[c.fac]-=CARDS[k].cost;hand.push(k);refreshMap()},'',c.cred[c.fac]<CARDS[k].cost||hand.length>=3);b.title=CARDS[k].tip;return b})));
+   if(c.fac!==HIRE_FAC)hirePanel(c,mv,btn)}}
  const info=$('m-info');info.textContent='';const F=selFleet(c);
  if(F&&c.focus==='fleet')fleetPanel(c,F,info,btn);else if(c.focus==='saw'&&sawUp(c))sawPanel(c,info);else if(c.sel)worldPanel(c,c.sel,info,btn,chip,row);
  const st=$('m-standing');st.textContent='';const tot=Object.keys(NODES).length;
@@ -174,29 +175,41 @@ function drawSide(){const c=CAMP,me=FACTIONS[c.fac],role=roleOf(c),pf=playerFlee
   const bar=document.createElement('i');bar.style.width=(n/tot*100)+'%';bar.style.background=FACTIONS[f].css;const bw=document.createElement('span');bw.className='m-bar';bw.append(bar);r.append(nm,bw,txt('span',`${n} \u00b7 ${c.fleets.filter(x=>x.f===f).length} fl`));st.append(r)}
  if(c.lead){const box=document.createElement('div');box.className='m-leaders';for(const f of FAC_IDS){const ch=c.chars[c.lead[f].ga],d=document.createElement('div');d.className='m-leader'+(alive(c,f)?'':' out');const nm=txt('span',ch.player?'You':ch.name.split(' ').pop());nm.style.color=FACTIONS[f].css;d.append(portraitEl(ch,52),nm);d.title=`${charName(ch)}, ${FACTIONS[f].name}`;box.append(d)}st.prepend(txt('div','Grand Admirals','m-subh'),box)}
  const ul=$('m-news');ul.textContent='';for(const line of c.news)ul.append(txt('li',line))}
+/* Kronos contracts: what you have hired and what is in port for hire */
+function hirePanel(c,mv,btn){const mine=hiredBy(c,c.fac),avail=forHire(c),cr=c.cred[c.fac];if(!mine.length&&!avail.length&&!alive(c,HIRE_FAC))return;
+ const h=txt('h3','Kronos contracts');h.style.color=FACTIONS[HIRE_FAC].css;mv.append(h);
+ mv.append(txt('p',`Kronos rents out fleets for ${HIRE_TURNS} turns at a time. A hired fleet takes your orders and fights beside you, but will not attack Kronos, and worlds it takes alone go to Kronos. If your own fleets clash with Kronos, every contract you hold is torn up.`,'note'));
+ if(kronosFoe(c,c.fac))mv.append(txt('p','Your fleets are fighting Kronos right now. A new contract would be torn up as soon as they meet.','m-sawnote'));
+ const bx=document.createElement('div');bx.className='m-orders';
+ for(const fl of mine){const p=hirePrice(c,fl),left=fl.hire.until-c.turn;bx.append(btn(`${fl.name} \u00b7 ${fl.ships.length} ships \u00b7 ${left} turn${left===1?'':'s'} left \u00b7 extend ${HIRE_TURNS} for ${p}`,()=>{extendHire(c,fl);refreshMap()},'ghost',cr<p||!!c.pending))}
+ for(const fl of avail){const p=hirePrice(c,fl);bx.append(btn(`Hire the ${fl.name} at ${NODES[fl.at].name} \u00b7 ${fl.ships.length} ships, strength ${Math.round(fleetPow(c,fl))} \u00b7 ${p}`,()=>{if(hireFleet(c,c.fac,fl)){c.selF=fl.id;c.focus='fleet';c.sel=fl.at}refreshMap()},'ghost',cr<p||!!c.pending))}
+ if(!avail.length)bx.append(txt('p',mine.length?'Kronos has no more fleets to rent out right now.':'No Kronos fleets are in port for hire right now.','note'));
+ mv.append(bx)}
 function sawPanel(c,info){const z=c.saw,h=txt('h3','BUZZSAW');h.style.color='#ff2850';
  info.append(h,txt('p','The rogue Ares warship AI. It roams the debris fields eating wrecks, and attacks every fleet it finds at a world, whoever they fly for. It never takes a world.','note'));
  info.append(txt('p',`Strength ${z.pow}. `+(z.at?`At ${NODES[z.at].name}.`:`Heading for ${NODES[z.tr.to].name}: ${z.tr.arr-c.turn<=0?'arrives this turn':`arrives in ${z.tr.arr-c.turn} turn${z.tr.arr-c.turn>1?'s':''}`}.`)));
  info.append(txt('p','It goes for the richest wreck field it can reach, and grows by eating it. Fleets that end a turn where it is must fight it. Break it and it goes dark for a few turns, then rises again from the wrecks.','note'))}
 const shipsText=fl=>{const g=countKinds(fl.ships);return Object.entries(g).sort((a,b)=>POW[b[0]]-POW[a[0]]).map(([k,n])=>`${n} ${CLS[k].name.toLowerCase()}${n>1?'s':''}`).join(', ')||'no escorts'};
-function fleetPanel(c,fl,info,btn){const F=FACTIONS[fl.f],own=fl.f===c.fac,cmd=commands(c,fl)&&!c.pending,role=roleOf(c);
+function fleetPanel(c,fl,info,btn){const F=FACTIONS[fl.f],own=sideOf(fl)===c.fac,side=sideOf(fl),cmd=commands(c,fl)&&!c.pending,role=roleOf(c);
  const h=txt('h3',fl.name);h.style.color=F.css;info.append(h,txt('p',`${F.name}${fl.pl?' \u00b7 your ship flies with this fleet':''}`,'note'));
+ if(fl.hire){const E=FACTIONS[fl.hire.by],p=txt('p',`On contract to ${fl.hire.by===c.fac?"you":"the "+E.name} until turn ${fl.hire.until}.`);p.style.color=E.css;info.append(p)}
  info.append(txt('p',`${shipsText(fl)}${fl.pl?' and your ship':''}. Strength ${Math.round(fleetPow(c,fl))}, hull ${Math.round(fleetHp(c,fl)*100)}%.`));
  info.append(txt('p',`Upgrades: armour ${upg(fl,'armour')}, weapons ${upg(fl,'guns')}, engines ${upg(fl,'engines')}${upg(fl,'stealth')?', stealth drive':''}`,'note'));
  if(fl.tr){const t=fl.tr.arr-c.turn;info.append(txt('p',targetKnown(c,fl,c.fac)?`On its way from ${NODES[fl.tr.from].name} to ${NODES[fl.tr.to].name}: ${t<=0?'arrives this turn':`arrives on turn ${fl.tr.arr}, ${t} turn${t>1?'s':''} from now`}.`:`Travelling from ${NODES[fl.tr.from].name}. Its target is not known yet: it shows once the fleet has been underway 3 turns or is within 2 turns of arriving.`))}
- else info.append(txt('p',`At ${NODES[fl.at].name}${c.owners[fl.at]===fl.f?'':' (hostile world)'}.`));
+ else info.append(txt('p',`At ${NODES[fl.at].name}${c.owners[fl.at]===side||c.owners[fl.at]===fl.f?'':' (hostile world)'}.`));
  {const r=cmdRow(c,fl);if(r)info.insertBefore(r,info.children[2]||null)}
  if(!own)return;
  if(fl.at&&!cmd){info.append(txt('p',role==='captain'||(role==='admiral'&&!fl.pl)?'Command decides where this fleet goes. Its orders take effect when you end the turn.':'Orders are locked while battles are fought.','note'));return}
- if(fl.at){info.append(txt('h3','Orders'));const all=routes(c,fl).sort((a,b)=>a.t-b.t),foe=all.filter(r=>c.owners[r.to]!==fl.f),own=all.filter(r=>c.owners[r.to]===fl.f),more=c.moreRoutes===fl.id,rs=more?foe.concat(own):foe.slice(0,6).concat(own.slice(0,3));if(fl.order&&!rs.some(r=>r.to===fl.order))rs.unshift(all.find(r=>r.to===fl.order));
+ if(fl.at){info.append(txt('h3','Orders'));const all=routes(c,fl).sort((a,b)=>a.t-b.t),foe=all.filter(r=>c.owners[r.to]!==side),own=all.filter(r=>c.owners[r.to]===side),more=c.moreRoutes===fl.id,rs=more?foe.concat(own):foe.slice(0,6).concat(own.slice(0,3));if(fl.order&&!rs.some(r=>r.to===fl.order))rs.unshift(all.find(r=>r.to===fl.order));
   const box=document.createElement('div');box.className='m-orders';
-  for(const r of rs){const o=c.owners[r.to],lab=`${NODES[r.to].name} \u00b7 ${r.t?r.t+' turn'+(r.t>1?'s':''):'this turn'}`+(r.wait+1<r.t?` (wait a turn: ${r.wait+1})`:'')+(o!==fl.f?` \u00b7 ${FACTIONS[o].adj}, defence ${Math.round(defPow(c,r.to))}`:'');
+  for(const r of rs){const o=c.owners[r.to],lab=`${NODES[r.to].name} \u00b7 ${r.t?r.t+' turn'+(r.t>1?'s':''):'this turn'}`+(r.wait+1<r.t?` (wait a turn: ${r.wait+1})`:'')+(o!==side?` \u00b7 ${FACTIONS[o].adj}, defence ${Math.round(defPow(c,r.to))}`:'')+(!fl.hire&&o===HIRE_FAC&&clientOf(c,side)?' \u00b7 ends your Kronos contracts':'');
    const b=btn(lab,()=>{fl.order=fl.order===r.to?null:r.to;fl.auto=false;c.sel=r.to;refreshMap()},fl.order===r.to?'on':'ghost');box.append(b)}
   box.append(btn(more?'Show fewer destinations':`Show all ${all.length} destinations`,()=>{c.moreRoutes=more?null:fl.id;drawSide()},'ghost'));
   box.append(btn('Hold here',()=>{fl.order=null;fl.auto=false;refreshMap()},!fl.order&&!fl.auto?'on':'ghost'));
   if(role==='grand')box.append(btn(fl.auto?'AI admirals run this fleet (tap to take over)':'Hand this fleet to the AI admirals',()=>{fl.auto=!fl.auto;fl.order=null;refreshMap()},fl.auto?'on':'ghost'));
   box.append(btn('Done: deselect this fleet',()=>{c.selF=null;c.focus='world';refreshMap()},'ghost'));
   info.append(box,txt('p','Or tap any world on the map: the labels show turns to get there (w = if you wait a turn). Moves happen when you end the turn.','note'));
+  if(fl.hire){info.append(txt('p','Kronos refits its own ships. Hired fleets cannot be bought new ships or upgrades, and cannot sail to Kronos worlds while on contract.','note'));return}
   const yard=isYard(fl.at)&&c.owners[fl.at]===fl.f,grand=role==='grand',purse=grand?'treasury':'scrap',money=()=>grand?c.cred[c.fac]:c.scrap,pay=n=>{if(grand)c.cred[c.fac]-=n;else c.scrap-=n};
   if(yard){info.append(txt('h3',`Shipyard at ${NODES[fl.at].name} (pays from ${purse}: ${money()})`));const bx=document.createElement('div');bx.className='m-orders';
    for(const k of['corvette','frigate','destroyer','arsenal','cruiser']){if(k==='cruiser'&&rankOf(c)<3)continue;bx.append(btn(`Add a ${CLS[k].name.toLowerCase()}: ${SHIP_COST[k]}`,()=>{pay(SHIP_COST[k]);fl.ships.push(newShip(c,fl.f,k));refreshMap()},'ghost',fl.ships.length>=FLEET_MAX||money()<SHIP_COST[k]))}
@@ -208,8 +221,8 @@ function worldPanel(c,id,info,btn,chip,row){const n=NODES[id],o=c.owners[id],F=F
  if(n.note)info.append(txt('p',n.note,'note'));
  if(sawUp(c)){const z=c.saw;if(z.at===id)info.append(txt('p','BUZZSAW is here. Any fleet that ends its turn here must fight it.','m-sawnote'));else if(z.tr&&z.tr.to===id){const t=z.tr.arr-c.turn;info.append(txt('p',`BUZZSAW is heading here: ${t<=0?'arrives this turn':`arrives in ${t} turn${t>1?'s':''}`}.`,'m-sawnote'))}}
  {const w=wreckAt(c,id);if(w){const t=wreckTurns(w);info.append(txt('p',`Wreck field: ${w>=12?'a heavy':w>=5?'a':'a thin'} drift of hulls from recent fighting (size ${w}). It clears in about ${t} turn${t>1?'s':''}.`,'note'))}}
- {const pf=selFleet(c);if(pf&&pf.f===c.fac&&pf.at&&pf.at!==id){const t=travelTurns(c,pf,pf.at,id,c.turn),w=travelTurns(c,pf,pf.at,id,c.turn+1);info.append(txt('p',`${pf.name} could reach it in ${t?t+' turn'+(t>1?'s':''):'this turn'}`+(w+1<t?`, or ${w+1} if it waits a turn for the orbits`:'')+'.','note'))}}
- const here=docked(c,id);if(here.length){info.append(txt('h3','Fleets here'));info.append(row('',here.map(fl=>chip(`${fl.name} \u00b7 ${FACTIONS[fl.f].adj} \u00b7 ${fl.ships.length+(fl.pl?1:0)}`,FACTIONS[fl.f].css,c.selF===fl.id,()=>{c.selF=fl.id;c.focus='fleet';refreshMap()})))) }
+ {const pf=selFleet(c);if(pf&&sideOf(pf)===c.fac&&pf.at&&pf.at!==id){const t=travelTurns(c,pf,pf.at,id,c.turn),w=travelTurns(c,pf,pf.at,id,c.turn+1);info.append(txt('p',`${pf.name} could reach it in ${t?t+' turn'+(t>1?'s':''):'this turn'}`+(w+1<t?`, or ${w+1} if it waits a turn for the orbits`:'')+'.','note'))}}
+ const here=docked(c,id);if(here.length){info.append(txt('h3','Fleets here'));info.append(row('',here.map(fl=>chip(`${fl.name} \u00b7 ${FACTIONS[fl.f].adj}${fl.hire?` (for ${fl.hire.by===c.fac?'you':FACTIONS[fl.hire.by].adj})`:''} \u00b7 ${fl.ships.length+(fl.pl?1:0)}`,FACTIONS[fl.f].css,c.selF===fl.id,()=>{c.selF=fl.id;c.focus='fleet';refreshMap()})))) }
  const inc=c.fleets.filter(x=>x.tr&&x.tr.to===id&&targetKnown(c,x,c.fac));if(inc.length){info.append(txt('h3','On the way here'));info.append(row('',inc.map(fl=>chip(`${FACTIONS[fl.f].adj} ${fl.name} \u00b7 ${fl.ships.length} \u00b7 ${max(0,fl.tr.arr-c.turn)}t`,FACTIONS[fl.f].css,c.selF===fl.id,()=>{c.selF=fl.id;c.focus='fleet';refreshMap()}))))}
  info.append(txt('p',`Defence strength ${Math.round(defPow(c,id))}.`,'note'));
  if(role==='grand'&&o===c.fac&&!c.pending){const cr=c.cred[c.fac],bx=document.createElement('div');bx.className='m-orders';info.append(txt('h3',`Defences (treasury ${cr})`));
@@ -226,7 +239,7 @@ function openRefit(){const c=CAMP;S.refit=true;S.scrap=c.scrap;S.player={hp:c.hu
  $('r-'+S.load.rail).checked=true;$('m-'+S.load.msl).checked=true;$('p-'+S.load.pdc).checked=true;refreshDock();drawSquadron();$('btn-launch').textContent='Back to the war map';show('s-dock');$('btn-launch').focus()}
 function closeRefit(){const c=CAMP;c.hull=S.player.hp;c.scrap=S.scrap;c.load={...S.load};S.player=null;S.refit=false;$('d-fleet').hidden=true;$('btn-launch').textContent='Launch next wave';saveCampaign();openMap()}
 /* end turns until a battle needs you, one of your fleets arrives, or a new threat appears (at most 12) */
-function skipAhead(){const c=CAMP;if(!c||c.pending||c.over)return;const mineF=()=>c.fleets.filter(x=>x.f===c.fac&&(commands(c,x)||x.pl)),thr=()=>new Set(c.fleets.filter(x=>x.tr&&x.f!==c.fac&&c.owners[x.tr.to]===c.fac).map(x=>x.id));
+function skipAhead(){const c=CAMP;if(!c||c.pending||c.over)return;const mineF=()=>c.fleets.filter(x=>sideOf(x)===c.fac&&(commands(c,x)||x.pl)),thr=()=>new Set(c.fleets.filter(x=>x.tr&&sideOf(x)!==c.fac&&c.owners[x.tr.to]===c.fac).map(x=>x.id));
  let t0=thr();const start=c.turn,log=[];for(let i=0;i<12;i++){const moving=new Set(mineF().filter(x=>x.tr).map(x=>x.id));endTurnUI(true);log.push(...(c.news||[]).filter(l=>/attle at|took|driven/.test(l)));
   if(c.pending||c.over||mineF().some(x=>x.at&&moving.has(x.id))||[...thr()].some(x=>!t0.has(x)))break;t0=thr()}
  if(!c.pending)c.news=[`Skipped from turn ${start} to turn ${c.turn}.`,...log.slice(-8),...(c.news||[]).filter(l=>!log.includes(l))];refreshMap()}

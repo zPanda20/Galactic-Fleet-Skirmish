@@ -1,6 +1,6 @@
 # Galactic Fleet Skirmish: notes for Claude
 
-Luke's Expanse-style space fleet combat game for the browser. The live build is at **Alpha 2.13**: an arcade-feel 3D fleet battle (captain, gunner and admiral modes) inside a turn-based fleet war for the solar system. Read this whole file before changing anything.
+Luke's Expanse-style space fleet combat game for the browser. The live build is at **Alpha 2.14**: an arcade-feel 3D fleet battle (captain, gunner and admiral modes) inside a turn-based fleet war for the solar system. Read this whole file before changing anything.
 
 ## How Luke works
 
@@ -79,6 +79,7 @@ The railgun (Ares), missile-swarm (Jovian) and brawler (Terran) doctrines form a
 - Every faction has several fleets that it can build and upgrade with credits earned from its worlds. Fleets that end a turn at the same world fight, and several factions there make a multi-way battle. Battles can be auto-resolved.
 - Hold 14 worlds to win. Saved in the browser.
 - BUZZSAW roams the war map (Luke's calls, Alpha 2.13): it wakes in the Callisto debris, hunts wreck fields and eats them to grow, and attacks every fleet at the world it sits on, whoever they fly for. It never takes or damages worlds. Its strength grows from wrecks; no ships visibly join it. Broken, it goes dark for a few turns and rises again from the biggest wreck field.
+- Kronos contracts (Luke's calls, Alpha 2.14): any faction can hire a Kronos fleet, the AI included; you hire only as Grand Admiral, from the treasury. A contract costs about 25 credits per point of fleet strength for 5 turns and can be extended. The hired fleet fights for its employer and takes their orders, never attacks Kronos, and cannot sail to Kronos worlds. A world it takes with none of the employer's own ships there goes to Kronos. Kronos keeps Titan, Enceladus and Rhea, and rents out at most half its fleets. If a client's own fleets meet Kronos at a world, Kronos tears up all that client's contracts. Playing as Kronos changes nothing. Betrayal (only at the end of a turn, after being outbid or when the employer is clearly losing, with a one-turn warning) is planned for Alpha 2.15.
 - Each faction has a fixed, named Grand Admiral with a portrait, and two named successors. If the Grand Admiral dies in combat, the next successor takes over. Fleets of three ships or fewer are led by captains.
 
 **Flagships (planned):** Phobos Lance (Ares), Everest (Terran), Callisto (Jovian), Lucifer (Morningstar), Enceladus Yard (Kronos), Old Iron (Belt), and the Saw Core (BUZZSAW boss, already in).
